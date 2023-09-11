@@ -17,6 +17,7 @@
 		<SatelliteResourceLanguages>en-US</SatelliteResourceLanguages>
 		<RepositoryUrl>https://github.com/amgdy/KonfigMap</RepositoryUrl>
 		<IncludeSymbols>True</IncludeSymbols>
+		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 	</PropertyGroup>
 
 	<ItemGroup>

@@ -21,10 +21,12 @@ jobs:
       run: dotnet restore src/KonfigMap/KonfigMap.sln
     - name: Build Solution
       run: dotnet build src/KonfigMap/KonfigMap.sln --no-restore
-    - name: Publish Package
-      run: dotnet publish src/KonfigMap/KonfigMap/KonfigMap.csproj --no-build --verbosity detailed -p:Version=${{ env.VERSION }} -o ${{ runner.temp }}/publish
+    - name: Pack Package
+      run: dotnet pack src/KonfigMap/KonfigMap/KonfigMap.csproj --no-build --include-symbols --verbosity detailed -p:Version=${{ env.VERSION }} -o ${{ runner.temp }}/publish
     - name: Upload Package
       uses: actions/upload-artifact@v3.1.2
       with:
         name: KonfigMap
         path: ${{ runner.temp }}/publish
+    - name: Push Package to nuget.org
+      run: dotnet nuget push ${{ runner.temp }}/publish/*.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
