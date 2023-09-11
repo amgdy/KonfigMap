@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "KonfigMap": {
+      "commandName": "Project",
+      "commandLineArgs": " propsgen -od \"d:\" -cd \"d:\\configs\""
+    }
+  }
+}

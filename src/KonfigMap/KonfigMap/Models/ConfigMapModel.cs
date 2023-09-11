@@ -10,18 +10,27 @@ namespace KonfigMap.Models;
 
 internal class ConfigMapModel
 {
+    public ConfigMapModel(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException($"'{nameof(name)}' cannot be null or whitespace.", nameof(name));
+        }
+
+        var nameNormalized = name.ToLowerInvariant();
+
+        Metadata = new Metadata
+        {
+            Name = nameNormalized,
+            Labels = new Dictionary<string, string> { { "name", nameNormalized }, }
+        };
+    }
+
     public string ApiVersion { get; set; } = "v1";
 
     public string Kind { get; set; } = "ConfigMap";
 
-    public Metadata Metadata { get; set; } = new Metadata("myconfigmap")
-    {
-        Labels = new Dictionary<string, string>
-        {
-            { "name", "myconfig" },
-            { "environment" , "production" }
-        }
-    };
+    public Metadata Metadata { get; set; } = new Metadata();
 
     public Dictionary<string, string> Data { get; set; } = new Dictionary<string, string>();
 
