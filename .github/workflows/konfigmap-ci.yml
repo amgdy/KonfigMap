@@ -24,7 +24,7 @@ jobs:
     - name: Build Solution
       run: dotnet build src/KonfigMap/KonfigMap.sln --no-restore
     - name: Publish Package
-      run: dotnet publish src/KonfigMap/KonfigMap/KonfigMap.cspro --no-build --verbosity details -p:Version=${{ env.VERSION }} -o ${{ runner.temp }}/publish
+      run: dotnet publish src/KonfigMap/KonfigMap/KonfigMap.cspro --no-build --verbosity detailed -p:Version=${{ env.VERSION }} -o ${{ runner.temp }}/publish
     - name: Upload Package
       uses: actions/upload-artifact@v3.1.2
       with:
