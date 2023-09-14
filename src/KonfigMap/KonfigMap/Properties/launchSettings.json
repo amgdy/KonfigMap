@@ -2,7 +2,7 @@
   "profiles": {
     "KonfigMap": {
       "commandName": "Project",
-      "commandLineArgs": " propsgen -od \"d:\" -cd \"d:\\configs\""
+      "commandLineArgs": " propsgen -od \"d:\" -cd \"d:\\configs\" -p \"ASPNETCORE_\" -of \"configs.properties\""
     }
   }
 }

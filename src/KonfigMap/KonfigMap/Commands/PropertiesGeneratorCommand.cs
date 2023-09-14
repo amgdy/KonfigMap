@@ -33,18 +33,19 @@ namespace KonfigMap.Commands
                 IsRequired = true,
             };
 
-            var singleFileOption = new Option<bool>(new[] { "--single-file", "-s" }, getDefaultValue: () => true, "Generate a single properties file.");
+            var outputFileNameOption = new Option<string>(new[] { "--output-filename", "-of" }, getDefaultValue: () => "env.properties", "Generate properties file name.");
 
             var delimiterOption = new Option<string>(new[] { "--delimiter", "-d" }, getDefaultValue: () => "__", "The environment variable delimiter of ':', ASP.NET Core default is '__'.");
 
-
+            var prefixOption = new Option<string>(new[] { "--prefix", "-p" }, getDefaultValue: () => string.Empty, "The environment variable name prefix. ASP.NET Core parses configuration keys using either 'DOTNET_', 'ASPNETCORE_' or without any prefix.");
 
             command.AddOption(configFilesOption);
             command.AddOption(configDirsOption);
             command.AddOption(outputDirOption);
-            command.AddOption(singleFileOption);
+            command.AddOption(prefixOption);
+            command.AddOption(outputFileNameOption);
             command.AddOption(delimiterOption);
-            command.SetHandler((configFiles, configDirs, outputDir, singleFile, delimiter) =>
+            command.SetHandler((configFiles, configDirs, outputDir, prefix, filename, delimiter) =>
             {
                 var configurationBuilder = new ConfigurationBuilder();
 
@@ -84,28 +85,27 @@ namespace KonfigMap.Commands
                 var configuration = configurationBuilder.Build();
 
                 var configs = configuration.GetChildren();
-                var data = GetChildConfigs(configs, delimiter);
+                var data = GetChildConfigs(configs, delimiter, prefix);
 
                 foreach (var config in data)
                 {
                     _logger.LogInformation("{Key}={Value}", config.Key, config.Value);
                 }
 
-                if (singleFile)
+
+                var propsFilePath = Path.Combine(outputDir.FullName, filename);
+                var contents = new StringBuilder();
+
+                foreach (var config in data)
                 {
-                    var propsFilePath = Path.Combine(outputDir.FullName, "env.properties");
-                    var contents = new StringBuilder();
-
-                    foreach (var config in data)
-                    {
-                        contents.AppendLine($"{config.Key}={config.Value}");
-                    }
-
-                    File.WriteAllText(propsFilePath, contents.ToString(), Encoding.UTF8);
-                    _logger.LogInformation("Properties files generated at {file}", propsFilePath);
+                    contents.AppendLine($"{config.Key}={config.Value}");
                 }
 
-            }, configFilesOption, configDirsOption, outputDirOption, singleFileOption, delimiterOption);
+                File.WriteAllText(propsFilePath, contents.ToString(), Encoding.UTF8);
+                _logger.LogInformation("Properties files generated at {file}", propsFilePath);
+
+
+            }, configFilesOption, configDirsOption, outputDirOption, prefixOption, outputFileNameOption, delimiterOption);
 
 
 
@@ -113,16 +113,16 @@ namespace KonfigMap.Commands
 
         }
 
-        private Dictionary<string, string> GetChildConfigs(IEnumerable<IConfigurationSection> configurationSections, string delimiter)
+        private Dictionary<string, string> GetChildConfigs(IEnumerable<IConfigurationSection> configurationSections, string delimiter, string prefix)
         {
             var data = new Dictionary<string, string>();
 
             foreach (var configurationSection in configurationSections)
             {
-                var normalizedKey = configurationSection.Path.Replace(":", delimiter);
+                var normalizedKey = $"{prefix}{configurationSection.Path.Replace(":", delimiter)}";
                 data.Add(normalizedKey, configurationSection.Value);
 
-                data.AddRange(GetChildConfigs(configurationSection.GetChildren(), delimiter));
+                data.AddRange(GetChildConfigs(configurationSection.GetChildren(), delimiter, prefix));
             }
 
 
