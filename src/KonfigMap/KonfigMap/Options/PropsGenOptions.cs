@@ -1,42 +1,24 @@
-﻿using System.CommandLine.Invocation;
+﻿namespace KonfigMap.Options;
 
-namespace KonfigMap.Options
+internal class PropsGenOptions
 {
-    internal struct PropsGenDefaults
-    {
-        public const string OutputDirectory = ".";
+    public List<FileInfo> ConfigFiles { get; set; } = new List<FileInfo>();
 
-        public const string OutputFilename = "env.properties";
+    public List<DirectoryInfo> ConfigDirectories { get; set; } = new List<DirectoryInfo>();
 
-        public const string EnvironmentVariableDelimiter = "__";
+    public DirectoryInfo OutputDirectory { get; set; } = new DirectoryInfo(PropsGenDefaults.OutputDirectory);
 
-        public const string EnvironmentVariablePrefix = "";
+    public string OutputFilename { get; set; } = PropsGenDefaults.OutputFilename;
 
-        public const bool ShouldTokenize = false;
+    public string EnvironmentVariableDelimiter { get; set; } = PropsGenDefaults.EnvironmentVariableDelimiter;
 
-        public const string TokenPrefix = "$(";
+    public string EnvironmentVariablePrefix { get; set; } = PropsGenDefaults.EnvironmentVariablePrefix;
 
-        public const string TokenSuffix = ")";
-    }
+    public bool ShouldTokenize { get; set; } = PropsGenDefaults.ShouldTokenize;
 
-    internal class PropsGenOptions
-    {
-        public List<FileInfo> ConfigFiles { get; set; } = new List<FileInfo>();
+    public string TokenPrefix { get; set; } = PropsGenDefaults.TokenPrefix;
 
-        public List<DirectoryInfo> ConfigDirectories { get; set; } = new List<DirectoryInfo>();
+    public string TokenSuffix { get; set; } = PropsGenDefaults.TokenSuffix;
 
-        public DirectoryInfo OutputDirectory { get; set; } = new DirectoryInfo(PropsGenDefaults.OutputDirectory);
-
-        public string OutputFilename { get; set; } = PropsGenDefaults.OutputFilename;
-
-        public string EnvironmentVariableDelimiter { get; set; } = PropsGenDefaults.EnvironmentVariableDelimiter;
-
-        public string EnvironmentVariablePrefix { get; set; } = PropsGenDefaults.EnvironmentVariablePrefix;
-
-        public bool ShouldTokenize { get; set; } = PropsGenDefaults.ShouldTokenize;
-
-        public string TokenPrefix { get; set; } = PropsGenDefaults.TokenPrefix;
-
-        public string TokenSuffix { get; set; } = PropsGenDefaults.TokenSuffix;
-    }
+    public string KeyExclusionRegex { get; set; } = PropsGenDefaults.KeyExclusionRegex;
 }

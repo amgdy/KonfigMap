@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.CommandLine;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace KonfigMap.Commands
 {
@@ -38,8 +39,12 @@ namespace KonfigMap.Commands
 
             var envVarPrefixOption = new Option<string>(new[] { "--env-prefix", "-ep" }, getDefaultValue: () => PropsGenDefaults.EnvironmentVariablePrefix, "The environment variable name prefix. ASP.NET Core parses configuration keys using either 'DOTNET_', 'ASPNETCORE_' or without any prefix.");
 
+            var keyExclusionRegexOption = new Option<string>(new[] { "--key-exclusion-regex", "-ker" }, getDefaultValue: () => PropsGenDefaults.KeyExclusionRegex, "Key Exclusion Regex Patten to exclude matched key from being generated in .properties file.");
+
             var tokenizeOption = new Option<bool>(new[] { "--tokenize", "-t" }, getDefaultValue: () => PropsGenDefaults.ShouldTokenize, "Should generates the properties values as tokens?");
+
             var tokenizePrefixOption = new Option<string>(new[] { "--tokenize-prefix", "-tp" }, getDefaultValue: () => PropsGenDefaults.TokenPrefix, "Token prefix.");
+
             var tokenizeSuffixOption = new Option<string>(new[] { "--tokenize-suffix", "-ts" }, getDefaultValue: () => PropsGenDefaults.TokenSuffix, "Token suffix.");
 
 
@@ -49,6 +54,7 @@ namespace KonfigMap.Commands
             command.AddOption(outputFileNameOption);
             command.AddOption(envVarPrefixOption);
             command.AddOption(envVarDelimiterOption);
+            command.AddOption(keyExclusionRegexOption);
             command.AddOption(tokenizeOption);
             command.AddOption(tokenizePrefixOption);
             command.AddOption(tokenizeSuffixOption);
@@ -63,6 +69,7 @@ namespace KonfigMap.Commands
                 var shouldTokenize = context.ParseResult.GetValueForOption(tokenizeOption);
                 var tokenizePrefix = context.ParseResult.GetValueForOption(tokenizePrefixOption);
                 var tokenizeSuffix = context.ParseResult.GetValueForOption(tokenizeSuffixOption);
+                var keyExclusionRegex = context.ParseResult.GetValueForOption(keyExclusionRegexOption);
 
                 var propsgenOptions = new PropsGenOptions
                 {
@@ -74,7 +81,8 @@ namespace KonfigMap.Commands
                     EnvironmentVariablePrefix = envVarPrefix,
                     ShouldTokenize = shouldTokenize,
                     TokenPrefix = tokenizePrefix,
-                    TokenSuffix = tokenizeSuffix
+                    TokenSuffix = tokenizeSuffix,
+                    KeyExclusionRegex = keyExclusionRegex
                 };
 
                 Generate(propsgenOptions);
@@ -157,7 +165,16 @@ namespace KonfigMap.Commands
                     value = $"{propsGenOptions.TokenPrefix}{normalizedKey}{propsGenOptions.TokenSuffix}";
                 }
 
-                data.Add(normalizedKey, value);
+                if (!string.IsNullOrWhiteSpace(propsGenOptions.KeyExclusionRegex) &&
+                    Regex.IsMatch(normalizedKey, propsGenOptions.KeyExclusionRegex, RegexOptions.None, TimeSpan.FromMilliseconds(500)))
+                {
+                    _logger.LogWarning("Key {key} is excluded because it matched {regex}", normalizedKey, propsGenOptions.KeyExclusionRegex);
+                }
+                else
+                {
+                    data.Add(normalizedKey, value);
+                }
+
                 data.AddRange(GetChildConfigs(configurationSection.GetChildren(), propsGenOptions));
             }
 

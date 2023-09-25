@@ -26,7 +26,7 @@ jobs:
     - name: Upload Package
       uses: actions/upload-artifact@v3.1.2
       with:
-        name: KonfigMap
+        name: KonfigMap.${{ env.VERSION }}
         path: ${{ runner.temp }}/publish
     - name: Push Package to nuget.org
       run: dotnet nuget push ${{ runner.temp }}/publish/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate

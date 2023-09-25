@@ -13,6 +13,7 @@
 		<ToolCommandName>KonfigMap</ToolCommandName>
 		<Authors>Ahmed Magdy</Authors>
 		<PackageLicenseFile>LICENSE</PackageLicenseFile>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<NeutralLanguage>en-US</NeutralLanguage>
 		<SatelliteResourceLanguages>en-US</SatelliteResourceLanguages>
 		<RepositoryUrl>https://github.com/amgdy/KonfigMap</RepositoryUrl>
@@ -22,6 +23,10 @@
 
 	<ItemGroup>
 		<None Include="..\..\..\LICENSE">
+		  <Pack>True</Pack>
+		  <PackagePath>\</PackagePath>
+		</None>
+		<None Include="..\..\..\README.md">
 		  <Pack>True</Pack>
 		  <PackagePath>\</PackagePath>
 		</None>
