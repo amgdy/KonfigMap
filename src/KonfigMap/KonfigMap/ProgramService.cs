@@ -10,7 +10,6 @@ internal class ProgramService
     private readonly ILogger<ProgramService> _logger;
     private readonly IServiceProvider _serviceProvider;
 
-
     public ProgramService(ILogger<ProgramService> logger, IServiceProvider serviceProvider)
     {
         _logger = logger;

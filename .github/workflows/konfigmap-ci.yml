@@ -1,5 +1,4 @@
-
-name: publish-konfigmap
+﻿name: publish-konfigmap
 
 on:
   push:
@@ -12,21 +11,23 @@ env:
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
     steps:
     - uses: actions/checkout@v3
-    - name: Restore dependencies
+    - name: 🏗️ Setup .NET 8 SDK
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: '8.0.x'
+    - name: 🔃 Restore dependencies
       run: dotnet restore src/KonfigMap/KonfigMap.sln
-    - name: Build Solution
+    - name: 🧱 Build Solution
       run: dotnet build src/KonfigMap/KonfigMap.sln --no-restore
-    - name: Pack Package
+    - name: 📦 Pack Package
       run: dotnet pack src/KonfigMap/KonfigMap/KonfigMap.csproj --no-build --include-symbols --verbosity detailed -p:Version=${{ env.VERSION }} -o ${{ runner.temp }}/publish
-    - name: Upload Package
+    - name: ⬆️ Upload Package
       uses: actions/upload-artifact@v3.1.2
       with:
         name: KonfigMap.${{ env.VERSION }}
         path: ${{ runner.temp }}/publish
-    - name: Push Package to nuget.org
+    - name: ↗️ Push Package to nuget.org
       run: dotnet nuget push ${{ runner.temp }}/publish/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
