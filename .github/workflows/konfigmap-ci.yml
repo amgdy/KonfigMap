@@ -13,19 +13,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4.1.1
     - name: 🏗️ Setup .NET 8 SDK
-      uses: actions/setup-dotnet@v3
+      uses: actions/setup-dotnet@v3.2.0
       with:
         dotnet-version: '8.0.x'
     - name: 🔃 Restore dependencies
       run: dotnet restore src/KonfigMap/KonfigMap.sln
     - name: 🧱 Build Solution
-      run: dotnet build src/KonfigMap/KonfigMap.sln --no-restore
+      run: dotnet build src/KonfigMap/KonfigMap.sln --no-restore --configuration Release --verbosity detailed -p:Version=${{ env.VERSION }}
     - name: 📦 Pack Package
       run: dotnet pack src/KonfigMap/KonfigMap/KonfigMap.csproj --no-build --include-symbols --verbosity detailed -p:Version=${{ env.VERSION }} -o ${{ runner.temp }}/publish
     - name: ⬆️ Upload Package
-      uses: actions/upload-artifact@v3.1.2
+      uses: actions/upload-artifact@v3.1.3
       with:
         name: KonfigMap.${{ env.VERSION }}
         path: ${{ runner.temp }}/publish
