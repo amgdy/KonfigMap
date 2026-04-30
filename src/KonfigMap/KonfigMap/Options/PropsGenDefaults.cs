@@ -4,7 +4,7 @@ internal struct PropsGenDefaults
 {
     public const string OutputDirectory = ".";
 
-    public const string OutputFilename = "env.properties";
+    public const string OutputFilename = ".env";
 
     public const string Separator = "__";
 

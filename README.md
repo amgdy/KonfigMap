@@ -213,7 +213,7 @@ KonfigMap is also available as a GitHub Action for use in CI/CD workflows:
 | `input-dir` | Directories to scan (comma-separated) | No | |
 | `input-file` | JSON config file paths (comma-separated) | No | |
 | `output-dir` | Output directory | No | `.` |
-| `output-file` | Output filename | No | `env.properties` |
+| `output-file` | Output filename | No | `.env` |
 | `prefix` | Key prefix | No | _(empty)_ |
 | `separator` | Key separator | No | `__` |
 | `exclude` | Exclusion regex pattern | No | _(empty)_ |

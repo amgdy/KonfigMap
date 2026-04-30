@@ -16,9 +16,9 @@ inputs:
     required: false
     default: '.'
   output-file:
-    description: 'Name of the generated properties file'
+    description: 'Name of the generated output file'
     required: false
-    default: 'env.properties'
+    default: '.env'
   prefix:
     description: 'Prefix prepended to each generated key (e.g., DOTNET_, ASPNETCORE_)'
     required: false

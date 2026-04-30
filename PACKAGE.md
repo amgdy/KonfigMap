@@ -58,7 +58,7 @@ konfigmap [options]
 | `--input-file` | `-f` | One or more JSON config file paths to process | |
 | `--input-dir` | `-d` | One or more directories to scan recursively for JSON files | |
 | `--output-dir` | `-o` | Output directory for the generated file | `.` |
-| `--output-file` | `-O` | Output filename | `env.properties` |
+| `--output-file` | `-O` | Output filename | `.env` |
 
 #### Key Transformation
 
@@ -124,7 +124,7 @@ konfigmap -d ./config --prefix "DOTNET_" --separator "." -o ./output
 }
 ```
 
-**Output** (`env.properties`):
+**Output** (`.env`):
 ```properties
 DOTNET_ConnectionStrings.DefaultConnection=Server=db;Database=myapp
 DOTNET_Logging.LogLevel.Default=Warning
@@ -184,7 +184,7 @@ resources:
 configMapGenerator:
   - name: myapp-config
     envs:
-      - env.properties
+      - .env
 ```
 
 **Step 3:** Use in your deployment:
