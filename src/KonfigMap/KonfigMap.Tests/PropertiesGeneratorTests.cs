@@ -77,11 +77,11 @@ public class PropertiesGeneratorTests : IDisposable
         var content = GenerateAndRead(options);
 
         // Verify output contains keys from multiple files in the directory
-        Assert.Contains("Logging__LogLevel__Default=Information", content);
-        Assert.Contains("AppSettings__ApiUrl=https://api.example.com", content);
-        Assert.Contains("Feature__Enabled=true", content);
+        Assert.Contains("Logging__LogLevel__Default=\"Information\"", content);
+        Assert.Contains("AppSettings__ApiUrl=\"https://api.example.com\"", content);
+        Assert.Contains("Feature__Enabled=\"true\"", content);
         // Connection string present (may be from any source file)
-        Assert.Contains("ConnectionStrings__DefaultConnection=", content);
+        Assert.Contains("ConnectionStrings__DefaultConnection=\"", content);
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class PropertiesGeneratorTests : IDisposable
         var options = CreateOptions(inputFiles: [new FileInfo(Path.Combine(_testDataDir, "appsettings.json"))]);
         var content = GenerateAndRead(options);
 
-        Assert.Contains("ConnectionStrings__DefaultConnection=Server=localhost;Database=mydb", content);
+        Assert.Contains("ConnectionStrings__DefaultConnection=\"Server=localhost;Database=mydb\"", content);
         Assert.DoesNotContain("Feature__Enabled", content);
     }
 
@@ -103,8 +103,8 @@ public class PropertiesGeneratorTests : IDisposable
         ]);
         var content = GenerateAndRead(options);
 
-        Assert.Contains("ConnectionStrings__DefaultConnection=Server=localhost;Database=mydb", content);
-        Assert.Contains("Feature__Enabled=true", content);
+        Assert.Contains("ConnectionStrings__DefaultConnection=\"Server=localhost;Database=mydb\"", content);
+        Assert.Contains("Feature__Enabled=\"true\"", content);
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public class PropertiesGeneratorTests : IDisposable
         ]);
         var content = GenerateAndRead(options);
 
-        Assert.Contains("ConnectionStrings__DefaultConnection=Server=localhost;Database=mydb", content);
+        Assert.Contains("ConnectionStrings__DefaultConnection=\"Server=localhost;Database=mydb\"", content);
     }
 
     [Fact]
@@ -144,8 +144,8 @@ public class PropertiesGeneratorTests : IDisposable
             prefix: "DOTNET_");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("DOTNET_Feature__Enabled=true", content);
-        Assert.Contains("DOTNET_Feature__Name=TestFeature", content);
+        Assert.Contains("DOTNET_Feature__Enabled=\"true\"", content);
+        Assert.Contains("DOTNET_Feature__Name=\"TestFeature\"", content);
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public class PropertiesGeneratorTests : IDisposable
             prefix: "ASPNETCORE_");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("ASPNETCORE_Feature__Enabled=true", content);
+        Assert.Contains("ASPNETCORE_Feature__Enabled=\"true\"", content);
     }
 
     #endregion
@@ -171,8 +171,8 @@ public class PropertiesGeneratorTests : IDisposable
             separator: ".");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Feature.Enabled=true", content);
-        Assert.Contains("Feature.Name=TestFeature", content);
+        Assert.Contains("Feature.Enabled=\"true\"", content);
+        Assert.Contains("Feature.Name=\"TestFeature\"", content);
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public class PropertiesGeneratorTests : IDisposable
             separator: "-");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Feature-Enabled=true", content);
+        Assert.Contains("Feature-Enabled=\"true\"", content);
     }
 
     [Fact]
@@ -194,9 +194,9 @@ public class PropertiesGeneratorTests : IDisposable
             separator: "__");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Application__Database__ConnectionPool__MinSize=5", content);
-        Assert.Contains("Application__Database__ConnectionPool__MaxSize=100", content);
-        Assert.Contains("Application__Cache__ConnectionString=redis.example.com:6379", content);
+        Assert.Contains("Application__Database__ConnectionPool__MinSize=\"5\"", content);
+        Assert.Contains("Application__Database__ConnectionPool__MaxSize=\"100\"", content);
+        Assert.Contains("Application__Cache__ConnectionString=\"redis.example.com:6379\"", content);
     }
 
     [Fact]
@@ -208,8 +208,8 @@ public class PropertiesGeneratorTests : IDisposable
         var content = GenerateAndRead(options);
 
         // Dots in key names should be replaced with the separator
-        Assert.Contains("Logging__LogLevel__Microsoft__AspNetCore=Warning", content);
-        Assert.Contains("Logging__LogLevel__Microsoft__Hosting__Lifetime=Information", content);
+        Assert.Contains("Logging__LogLevel__Microsoft__AspNetCore=\"Warning\"", content);
+        Assert.Contains("Logging__LogLevel__Microsoft__Hosting__Lifetime=\"Information\"", content);
         // Should NOT contain mixed separators
         Assert.DoesNotContain("Microsoft.AspNetCore", content);
         Assert.DoesNotContain("Microsoft.Hosting", content);
@@ -224,8 +224,8 @@ public class PropertiesGeneratorTests : IDisposable
         var content = GenerateAndRead(options);
 
         // When separator is '.', dots in keys stay as dots (consistently)
-        Assert.Contains("Logging.LogLevel.Microsoft.AspNetCore=Warning", content);
-        Assert.Contains("Logging.LogLevel.Microsoft.Hosting.Lifetime=Information", content);
+        Assert.Contains("Logging.LogLevel.Microsoft.AspNetCore=\"Warning\"", content);
+        Assert.Contains("Logging.LogLevel.Microsoft.Hosting.Lifetime=\"Information\"", content);
     }
 
     #endregion
@@ -240,8 +240,8 @@ public class PropertiesGeneratorTests : IDisposable
             tokenize: true);
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Feature__Enabled=$(Feature__Enabled)", content);
-        Assert.Contains("Feature__Name=$(Feature__Name)", content);
+        Assert.Contains("Feature__Enabled=\"$(Feature__Enabled)\"", content);
+        Assert.Contains("Feature__Name=\"$(Feature__Name)\"", content);
     }
 
     [Fact]
@@ -254,8 +254,8 @@ public class PropertiesGeneratorTests : IDisposable
             tokenSuffix: "}#");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Feature__Enabled=#{Feature__Enabled}#", content);
-        Assert.Contains("Feature__Name=#{Feature__Name}#", content);
+        Assert.Contains("Feature__Enabled=\"#{Feature__Enabled}#\"", content);
+        Assert.Contains("Feature__Name=\"#{Feature__Name}#\"", content);
     }
 
     [Fact]
@@ -267,7 +267,7 @@ public class PropertiesGeneratorTests : IDisposable
             prefix: "APP_");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("APP_Feature__Enabled=$(APP_Feature__Enabled)", content);
+        Assert.Contains("APP_Feature__Enabled=\"$(APP_Feature__Enabled)\"", content);
     }
 
     #endregion
@@ -297,7 +297,7 @@ public class PropertiesGeneratorTests : IDisposable
 
         Assert.DoesNotContain("Messaging", content);
         Assert.DoesNotContain("Telemetry", content);
-        Assert.Contains("Service__Name=OrderService", content);
+        Assert.Contains("Service__Name=\"OrderService\"", content);
     }
 
     #endregion
@@ -325,8 +325,8 @@ public class PropertiesGeneratorTests : IDisposable
             includePattern: "Service.*");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Service__Name=OrderService", content);
-        Assert.Contains("Service__Port=8080", content);
+        Assert.Contains("Service__Name=\"OrderService\"", content);
+        Assert.Contains("Service__Port=\"8080\"", content);
         Assert.DoesNotContain("Messaging", content);
     }
 
@@ -339,8 +339,8 @@ public class PropertiesGeneratorTests : IDisposable
             excludePattern: ".*HealthCheck.*");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Service__Name=OrderService", content);
-        Assert.Contains("Service__Port=8080", content);
+        Assert.Contains("Service__Name=\"OrderService\"", content);
+        Assert.Contains("Service__Port=\"8080\"", content);
         Assert.DoesNotContain("HealthCheck", content);
     }
 
@@ -357,8 +357,8 @@ public class PropertiesGeneratorTests : IDisposable
         var content = GenerateAndRead(options);
 
         // Should have leaf values
-        Assert.Contains("Feature__Enabled=true", content);
-        Assert.Contains("Feature__Name=TestFeature", content);
+        Assert.Contains("Feature__Enabled=\"true\"", content);
+        Assert.Contains("Feature__Name=\"TestFeature\"", content);
         // Should NOT have parent keys with empty values
         Assert.DoesNotContain("Feature=", content);
     }
@@ -372,9 +372,9 @@ public class PropertiesGeneratorTests : IDisposable
         var content = GenerateAndRead(options);
 
         // Should have both parent and leaf keys
-        Assert.Contains("Feature=", content);
-        Assert.Contains("Feature__Enabled=true", content);
-        Assert.Contains("Feature__Name=TestFeature", content);
+        Assert.Contains("Feature=\"\"", content);
+        Assert.Contains("Feature__Enabled=\"true\"", content);
+        Assert.Contains("Feature__Name=\"TestFeature\"", content);
     }
 
     [Fact]
@@ -386,8 +386,8 @@ public class PropertiesGeneratorTests : IDisposable
         var content = GenerateAndRead(options);
 
         // Should contain leaf values
-        Assert.Contains("Application__Database__Host=db.example.com", content);
-        Assert.Contains("Application__Database__ConnectionPool__MinSize=5", content);
+        Assert.Contains("Application__Database__Host=\"db.example.com\"", content);
+        Assert.Contains("Application__Database__ConnectionPool__MinSize=\"5\"", content);
         // Should not contain parent-only keys as standalone entries
         Assert.DoesNotContain($"Application__Database__ConnectionPool={Environment.NewLine}", content);
     }
@@ -422,7 +422,7 @@ public class PropertiesGeneratorTests : IDisposable
         // Just verify output is generated (order depends on config provider)
         var lines = content.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         Assert.True(lines.Length > 0);
-        Assert.Contains("ConnectionStrings__DefaultConnection=Server=localhost;Database=mydb", content);
+        Assert.Contains("ConnectionStrings__DefaultConnection=\"Server=localhost;Database=mydb\"", content);
     }
 
     #endregion
@@ -476,9 +476,9 @@ public class PropertiesGeneratorTests : IDisposable
         // Password should be excluded
         Assert.DoesNotContain("Password", content);
         // Other keys should be present with prefix
-        Assert.Contains("DOTNET_Service__Name=OrderService", content);
-        Assert.Contains("DOTNET_Messaging__Host=rabbitmq.internal", content);
-        Assert.Contains("DOTNET_Telemetry__Endpoint=https://otel.example.com:4317", content);
+        Assert.Contains("DOTNET_Service__Name=\"OrderService\"", content);
+        Assert.Contains("DOTNET_Messaging__Host=\"rabbitmq.internal\"", content);
+        Assert.Contains("DOTNET_Telemetry__Endpoint=\"https://otel.example.com:4317\"", content);
     }
 
     [Fact]
@@ -492,8 +492,8 @@ public class PropertiesGeneratorTests : IDisposable
             includePattern: "Service.*");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Service__Name=#{Service__Name}#", content);
-        Assert.Contains("Service__Port=#{Service__Port}#", content);
+        Assert.Contains("Service__Name=\"#{Service__Name}#\"", content);
+        Assert.Contains("Service__Port=\"#{Service__Port}#\"", content);
     }
 
     [Fact]
@@ -506,8 +506,8 @@ public class PropertiesGeneratorTests : IDisposable
             tokenize: true);
         var content = GenerateAndRead(options);
 
-        Assert.Contains("APP_Feature.Enabled=$(APP_Feature.Enabled)", content);
-        Assert.Contains("APP_Feature.Name=$(APP_Feature.Name)", content);
+        Assert.Contains("APP_Feature.Enabled=\"$(APP_Feature.Enabled)\"", content);
+        Assert.Contains("APP_Feature.Name=\"$(APP_Feature.Name)\"", content);
     }
 
     #endregion
@@ -522,12 +522,12 @@ public class PropertiesGeneratorTests : IDisposable
             includePattern: "^Simple.*");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("SimpleString=hello", content);
-        Assert.Contains("SimpleBoolean=True", content);
-        Assert.Contains("SimpleInteger=42", content);
-        Assert.Contains("SimpleFloat=3.14", content);
+        Assert.Contains("SimpleString=\"hello\"", content);
+        Assert.Contains("SimpleBoolean=\"True\"", content);
+        Assert.Contains("SimpleInteger=\"42\"", content);
+        Assert.Contains("SimpleFloat=\"3.14\"", content);
         // ASP.NET Core configuration represents JSON null as empty string
-        Assert.Contains("SimpleNull=", content);
+        Assert.Contains("SimpleNull=\"\"", content);
     }
 
     [Fact]
@@ -538,7 +538,7 @@ public class PropertiesGeneratorTests : IDisposable
             includePattern: "^EmptyString$");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("EmptyString=", content);
+        Assert.Contains("EmptyString=\"\"", content);
     }
 
     [Fact]
@@ -550,9 +550,9 @@ public class PropertiesGeneratorTests : IDisposable
         var content = GenerateAndRead(options);
 
         // Arrays produce index-based keys: Array:0, Array:1, etc.
-        Assert.Contains("StringArray__0=Apple", content);
-        Assert.Contains("StringArray__1=Banana", content);
-        Assert.Contains("StringArray__2=Cherry", content);
+        Assert.Contains("StringArray__0=\"Apple\"", content);
+        Assert.Contains("StringArray__1=\"Banana\"", content);
+        Assert.Contains("StringArray__2=\"Cherry\"", content);
     }
 
     [Fact]
@@ -563,8 +563,8 @@ public class PropertiesGeneratorTests : IDisposable
             includePattern: "^Urls__");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Urls__0=https://localhost:5001", content);
-        Assert.Contains("Urls__1=http://localhost:5000", content);
+        Assert.Contains("Urls__0=\"https://localhost:5001\"", content);
+        Assert.Contains("Urls__1=\"http://localhost:5000\"", content);
     }
 
     [Fact]
@@ -576,12 +576,12 @@ public class PropertiesGeneratorTests : IDisposable
         var content = GenerateAndRead(options);
 
         // Array of objects: Endpoints:0:Name, Endpoints:0:Url, etc.
-        Assert.Contains("Endpoints__0__Name=Primary", content);
-        Assert.Contains("Endpoints__0__Url=https://primary.example.com", content);
-        Assert.Contains("Endpoints__0__Port=443", content);
-        Assert.Contains("Endpoints__1__Name=Secondary", content);
-        Assert.Contains("Endpoints__1__Url=https://secondary.example.com", content);
-        Assert.Contains("Endpoints__1__Port=8443", content);
+        Assert.Contains("Endpoints__0__Name=\"Primary\"", content);
+        Assert.Contains("Endpoints__0__Url=\"https://primary.example.com\"", content);
+        Assert.Contains("Endpoints__0__Port=\"443\"", content);
+        Assert.Contains("Endpoints__1__Name=\"Secondary\"", content);
+        Assert.Contains("Endpoints__1__Url=\"https://secondary.example.com\"", content);
+        Assert.Contains("Endpoints__1__Port=\"8443\"", content);
     }
 
     [Fact]
@@ -593,9 +593,9 @@ public class PropertiesGeneratorTests : IDisposable
         var content = GenerateAndRead(options);
 
         // "Microsoft.AspNetCore" key has a dot which is normalized to separator
-        Assert.Contains("Logging__LogLevel__Microsoft__AspNetCore=Warning", content);
-        Assert.Contains("Logging__LogLevel__Microsoft__Hosting__Lifetime=Information", content);
-        Assert.Contains("Logging__LogLevel__System__Net__Http=Debug", content);
+        Assert.Contains("Logging__LogLevel__Microsoft__AspNetCore=\"Warning\"", content);
+        Assert.Contains("Logging__LogLevel__Microsoft__Hosting__Lifetime=\"Information\"", content);
+        Assert.Contains("Logging__LogLevel__System__Net__Http=\"Debug\"", content);
     }
 
     [Fact]
@@ -606,10 +606,10 @@ public class PropertiesGeneratorTests : IDisposable
             includePattern: "^Kestrel__");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Kestrel__Endpoints__Http__Url=http://0.0.0.0:5000", content);
-        Assert.Contains("Kestrel__Endpoints__Https__Url=https://0.0.0.0:5001", content);
-        Assert.Contains("Kestrel__Endpoints__Https__Certificate__Path=/app/certs/cert.pfx", content);
-        Assert.Contains("Kestrel__Endpoints__Https__Certificate__Password=cert-password", content);
+        Assert.Contains("Kestrel__Endpoints__Http__Url=\"http://0.0.0.0:5000\"", content);
+        Assert.Contains("Kestrel__Endpoints__Https__Url=\"https://0.0.0.0:5001\"", content);
+        Assert.Contains("Kestrel__Endpoints__Https__Certificate__Path=\"/app/certs/cert.pfx\"", content);
+        Assert.Contains("Kestrel__Endpoints__Https__Certificate__Password=\"cert-password\"", content);
     }
 
     [Fact]
@@ -620,11 +620,11 @@ public class PropertiesGeneratorTests : IDisposable
             includePattern: "^Identity__");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Identity__Password__RequireDigit=True", content);
-        Assert.Contains("Identity__Password__RequiredLength=8", content);
-        Assert.Contains("Identity__Password__RequireNonAlphanumeric=True", content);
-        Assert.Contains("Identity__Lockout__DefaultLockoutTimeSpan=00:05:00", content);
-        Assert.Contains("Identity__Lockout__MaxFailedAccessAttempts=5", content);
+        Assert.Contains("Identity__Password__RequireDigit=\"True\"", content);
+        Assert.Contains("Identity__Password__RequiredLength=\"8\"", content);
+        Assert.Contains("Identity__Password__RequireNonAlphanumeric=\"True\"", content);
+        Assert.Contains("Identity__Lockout__DefaultLockoutTimeSpan=\"00:05:00\"", content);
+        Assert.Contains("Identity__Lockout__MaxFailedAccessAttempts=\"5\"", content);
     }
 
     [Fact]
@@ -635,11 +635,11 @@ public class PropertiesGeneratorTests : IDisposable
             includePattern: "^Features__");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Features__EnableSwagger=True", content);
-        Assert.Contains("Features__Cors__AllowedOrigins__0=https://app.example.com", content);
-        Assert.Contains("Features__Cors__AllowedOrigins__1=https://admin.example.com", content);
-        Assert.Contains("Features__Cors__AllowedMethods__0=GET", content);
-        Assert.Contains("Features__Cors__AllowedMethods__3=DELETE", content);
+        Assert.Contains("Features__EnableSwagger=\"True\"", content);
+        Assert.Contains("Features__Cors__AllowedOrigins__0=\"https://app.example.com\"", content);
+        Assert.Contains("Features__Cors__AllowedOrigins__1=\"https://admin.example.com\"", content);
+        Assert.Contains("Features__Cors__AllowedMethods__0=\"GET\"", content);
+        Assert.Contains("Features__Cors__AllowedMethods__3=\"DELETE\"", content);
     }
 
     [Fact]
@@ -651,17 +651,17 @@ public class PropertiesGeneratorTests : IDisposable
         var content = GenerateAndRead(options);
 
         // Simple arrays
-        Assert.Contains("Serilog__Using__0=Serilog.Sinks.Console", content);
-        Assert.Contains("Serilog__Using__1=Serilog.Sinks.File", content);
+        Assert.Contains("Serilog__Using__0=\"Serilog.Sinks.Console\"", content);
+        Assert.Contains("Serilog__Using__1=\"Serilog.Sinks.File\"", content);
         // Nested overrides
-        Assert.Contains("Serilog__MinimumLevel__Default=Information", content);
-        Assert.Contains("Serilog__MinimumLevel__Override__Microsoft=Warning", content);
-        Assert.Contains("Serilog__MinimumLevel__Override__System=Error", content);
+        Assert.Contains("Serilog__MinimumLevel__Default=\"Information\"", content);
+        Assert.Contains("Serilog__MinimumLevel__Override__Microsoft=\"Warning\"", content);
+        Assert.Contains("Serilog__MinimumLevel__Override__System=\"Error\"", content);
         // Array of objects with nested properties
-        Assert.Contains("Serilog__WriteTo__0__Name=Console", content);
-        Assert.Contains("Serilog__WriteTo__1__Name=File", content);
-        Assert.Contains("Serilog__WriteTo__1__Args__path=/var/log/app.log", content);
-        Assert.Contains("Serilog__WriteTo__1__Args__rollingInterval=Day", content);
+        Assert.Contains("Serilog__WriteTo__0__Name=\"Console\"", content);
+        Assert.Contains("Serilog__WriteTo__1__Name=\"File\"", content);
+        Assert.Contains("Serilog__WriteTo__1__Args__path=\"/var/log/app.log\"", content);
+        Assert.Contains("Serilog__WriteTo__1__Args__rollingInterval=\"Day\"", content);
     }
 
     [Fact]
@@ -673,16 +673,16 @@ public class PropertiesGeneratorTests : IDisposable
         var content = GenerateAndRead(options);
 
         // Dots in top-level keys are also normalized to separator
-        Assert.Contains("Key__With__Dots=dots-value", content);
+        Assert.Contains("Key__With__Dots=\"dots-value\"", content);
         // Dashes are preserved (they're valid in env vars)
-        Assert.Contains("Key-With-Dashes=dashes-value", content);
+        Assert.Contains("Key-With-Dashes=\"dashes-value\"", content);
         // Underscores are preserved
-        Assert.Contains("Key_With_Underscores=underscores-value", content);
+        Assert.Contains("Key_With_Underscores=\"underscores-value\"", content);
         // Spaces are preserved (though unusual)
-        Assert.Contains("Key With Spaces=spaces-value", content);
+        Assert.Contains("Key With Spaces=\"spaces-value\"", content);
         // Case is preserved
-        Assert.Contains("UPPERCASE_KEY=uppercase-value", content);
-        Assert.Contains("mixedCase_Key=mixed-value", content);
+        Assert.Contains("UPPERCASE_KEY=\"uppercase-value\"", content);
+        Assert.Contains("mixedCase_Key=\"mixed-value\"", content);
     }
 
     [Fact]
@@ -694,9 +694,9 @@ public class PropertiesGeneratorTests : IDisposable
             includePattern: "^Endpoints\\.[0-9]");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Endpoints.0.Name=Primary", content);
-        Assert.Contains("Endpoints.0.Url=https://primary.example.com", content);
-        Assert.Contains("Endpoints.1.Name=Secondary", content);
+        Assert.Contains("Endpoints.0.Name=\"Primary\"", content);
+        Assert.Contains("Endpoints.0.Url=\"https://primary.example.com\"", content);
+        Assert.Contains("Endpoints.1.Name=\"Secondary\"", content);
     }
 
     [Fact]
@@ -708,9 +708,9 @@ public class PropertiesGeneratorTests : IDisposable
             includePattern: "^DOTNET_StringArray__");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("DOTNET_StringArray__0=Apple", content);
-        Assert.Contains("DOTNET_StringArray__1=Banana", content);
-        Assert.Contains("DOTNET_StringArray__2=Cherry", content);
+        Assert.Contains("DOTNET_StringArray__0=\"Apple\"", content);
+        Assert.Contains("DOTNET_StringArray__1=\"Banana\"", content);
+        Assert.Contains("DOTNET_StringArray__2=\"Cherry\"", content);
     }
 
     [Fact]
@@ -722,9 +722,9 @@ public class PropertiesGeneratorTests : IDisposable
             includePattern: "^Endpoints__0");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("Endpoints__0__Name=$(Endpoints__0__Name)", content);
-        Assert.Contains("Endpoints__0__Url=$(Endpoints__0__Url)", content);
-        Assert.Contains("Endpoints__0__Port=$(Endpoints__0__Port)", content);
+        Assert.Contains("Endpoints__0__Name=\"$(Endpoints__0__Name)\"", content);
+        Assert.Contains("Endpoints__0__Url=\"$(Endpoints__0__Url)\"", content);
+        Assert.Contains("Endpoints__0__Port=\"$(Endpoints__0__Port)\"", content);
     }
 
     [Fact]
@@ -735,8 +735,8 @@ public class PropertiesGeneratorTests : IDisposable
             includePattern: "^ConnectionStrings__");
         var content = GenerateAndRead(options);
 
-        Assert.Contains("ConnectionStrings__DefaultConnection=Server=myserver;Database=mydb;User Id=sa;Password=secret;", content);
-        Assert.Contains("ConnectionStrings__Redis=redis.example.com:6379,abortConnect=false", content);
+        Assert.Contains("ConnectionStrings__DefaultConnection=\"Server=myserver;Database=mydb;User Id=sa;Password=secret;\"", content);
+        Assert.Contains("ConnectionStrings__Redis=\"redis.example.com:6379,abortConnect=false\"", content);
     }
 
     [Fact]
@@ -748,7 +748,7 @@ public class PropertiesGeneratorTests : IDisposable
         var content = GenerateAndRead(options);
 
         // Colons in key names are normalized to the separator
-        Assert.Contains("KeyWith__Colon=colon-value", content);
+        Assert.Contains("KeyWith__Colon=\"colon-value\"", content);
     }
 
     #endregion

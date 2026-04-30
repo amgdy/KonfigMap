@@ -226,14 +226,14 @@ namespace KonfigMap.Commands
                 _logger.LogInformation("🔍 Dry run - generated output:");
                 foreach (var config in data)
                 {
-                    Console.WriteLine($"{config.Key}={config.Value}");
+                    Console.WriteLine($"{config.Key}=\"{config.Value}\"");
                 }
                 return;
             }
 
             foreach (var config in data)
             {
-                _logger.LogInformation("{Key}={Value}", config.Key, config.Value);
+                _logger.LogInformation("{Key}=\"{Value}\"", config.Key, config.Value);
             }
 
             if (!propsGenOptions.OutputDirectory.Exists)
@@ -248,7 +248,7 @@ namespace KonfigMap.Commands
             {
                 foreach (var config in data)
                 {
-                    writer.WriteLine($"{config.Key}={config.Value}");
+                    writer.WriteLine($"{config.Key}=\"{config.Value}\"");
                 }
             }
 
