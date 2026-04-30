@@ -2,11 +2,11 @@
 
 internal class PropsGenOptions
 {
-    public List<FileInfo> ConfigFiles { get; set; } = new List<FileInfo>();
+    public List<FileInfo> ConfigFiles { get; set; } = [];
 
-    public List<DirectoryInfo> ConfigDirectories { get; set; } = new List<DirectoryInfo>();
+    public List<DirectoryInfo> ConfigDirectories { get; set; } = [];
 
-    public DirectoryInfo OutputDirectory { get; set; } = new DirectoryInfo(PropsGenDefaults.OutputDirectory);
+    public DirectoryInfo OutputDirectory { get; set; } = new(PropsGenDefaults.OutputDirectory);
 
     public string OutputFilename { get; set; } = PropsGenDefaults.OutputFilename;
 

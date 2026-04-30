@@ -96,8 +96,8 @@ namespace KonfigMap.Commands
 
             command.SetAction(parseResult =>
             {
-                var configFiles = parseResult.GetValue(configFilesOption) ?? Array.Empty<FileInfo>();
-                var configDirs = parseResult.GetValue(configDirsOption) ?? Array.Empty<DirectoryInfo>();
+                var configFiles = parseResult.GetValue(configFilesOption) ?? [];
+                var configDirs = parseResult.GetValue(configDirsOption) ?? [];
                 var outputDir = parseResult.GetValue(outputDirOption)!;
                 var outputFile = parseResult.GetValue(outputFileNameOption)!;
                 var envVarPrefix = parseResult.GetValue(envVarPrefixOption)!;
@@ -109,8 +109,8 @@ namespace KonfigMap.Commands
 
                 var propsgenOptions = new PropsGenOptions
                 {
-                    ConfigFiles = new List<FileInfo>(configFiles),
-                    ConfigDirectories = new List<DirectoryInfo>(configDirs),
+                    ConfigFiles = [.. configFiles],
+                    ConfigDirectories = [.. configDirs],
                     OutputDirectory = outputDir,
                     OutputFilename = outputFile,
                     EnvironmentVariableDelimiter = envVarDelimiter,
