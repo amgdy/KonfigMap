@@ -5,37 +5,17 @@ using System.CommandLine;
 
 namespace KonfigMap;
 
-internal class ProgramService
+internal class ProgramService(ILogger<ProgramService> logger, IServiceProvider serviceProvider)
 {
-    private readonly ILogger<ProgramService> _logger;
-    private readonly IServiceProvider _serviceProvider;
-
-    public ProgramService(ILogger<ProgramService> logger, IServiceProvider serviceProvider)
-    {
-        _logger = logger;
-        _serviceProvider = serviceProvider;
-    }
-
     public async Task<int> RunAsync(string[] args)
     {
-        _logger.LogTrace("Starting with args: {args}", args);
-        var rootCommand = new RootCommand("ASP.NET Core json configuration file to ConfigMap generator.");
-        rootCommand.SetHandler((context) =>
-        {
+        logger.LogTrace("Starting with args: {args}", args);
 
-            Console.WriteLine($"Welcome to KonfigMap: the tool to generate ConfigMap files out of ASP.NET Core JSON settings/configuration files.");
-            Console.WriteLine($"Run the following command to know the parameters:");
-            Console.WriteLine($"KonfigMap --help");
+        // Get the generate command and use it as the root command for simplicity
+        // Users can just run: konfigmap -f appsettings.json
+        var generateCommand = serviceProvider.GetRequiredService<PropertiesGeneratorCommand>();
+        var rootCommand = generateCommand.Command;
 
-        });
-
-        var appCommands = _serviceProvider.GetServices<IAppCommand>();
-
-        foreach (var appCommand in appCommands)
-        {
-            rootCommand.AddCommand(appCommand.Command);
-        }
-
-        return await rootCommand.InvokeAsync(args);
+        return await rootCommand.Parse(args).InvokeAsync();
     }
 }

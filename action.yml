@@ -1,0 +1,147 @@
+name: 'KonfigMap'
+description: 'Generate Kubernetes ConfigMap-compatible properties files from ASP.NET Core JSON configuration files'
+branding:
+  icon: 'settings'
+  color: 'blue'
+
+inputs:
+  input-dir:
+    description: 'Directories to scan for ASP.NET Core JSON configuration files (comma-separated)'
+    required: false
+  input-file:
+    description: 'Individual ASP.NET Core JSON configuration file paths (comma-separated)'
+    required: false
+  output-dir:
+    description: 'Directory where the generated properties file will be written'
+    required: false
+    default: '.'
+  output-file:
+    description: 'Name of the generated output file'
+    required: false
+    default: '.env'
+  prefix:
+    description: 'Prefix prepended to each generated key (e.g., DOTNET_, ASPNETCORE_)'
+    required: false
+    default: ''
+  separator:
+    description: 'Separator used to replace ":" in hierarchical config keys (default: __)'
+    required: false
+    default: '__'
+  exclude:
+    description: 'Regex pattern to exclude matching keys from output'
+    required: false
+    default: ''
+  include:
+    description: 'Regex pattern to include only matching keys in output'
+    required: false
+    default: ''
+  tokenize:
+    description: 'Replace values with tokenized placeholders for CI/CD variable substitution'
+    required: false
+    default: 'false'
+  token-prefix:
+    description: 'Prefix for tokenized placeholders'
+    required: false
+    default: '$('
+  token-suffix:
+    description: 'Suffix for tokenized placeholders'
+    required: false
+    default: ')'
+  leaf-only:
+    description: 'Output only leaf (terminal) configuration values'
+    required: false
+    default: 'true'
+  sort-keys:
+    description: 'Sort output keys alphabetically'
+    required: false
+    default: 'false'
+  dotnet-version:
+    description: '.NET SDK version to use'
+    required: false
+    default: '10.0.x'
+
+outputs:
+  output-file:
+    description: 'Path to the generated properties file'
+    value: ${{ steps.run.outputs.output-file }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ inputs.dotnet-version }}
+
+    - name: Install konfigmap
+      shell: bash
+      run: dotnet tool install --global KonfigMap || dotnet tool update --global KonfigMap
+
+    - name: Run KonfigMap
+      id: run
+      shell: bash
+      run: |
+        args=()
+
+        if [ -n "${{ inputs.input-dir }}" ]; then
+          IFS=',' read -ra DIRS <<< "${{ inputs.input-dir }}"
+          for dir in "${DIRS[@]}"; do
+            trimmed_dir="$(echo "$dir" | xargs)"
+            args+=(--input-dir "$trimmed_dir")
+          done
+        fi
+
+        if [ -n "${{ inputs.input-file }}" ]; then
+          IFS=',' read -ra FILES <<< "${{ inputs.input-file }}"
+          for file in "${FILES[@]}"; do
+            trimmed_file="$(echo "$file" | xargs)"
+            args+=(--input-file "$trimmed_file")
+          done
+        fi
+
+        args+=(--output-dir "${{ inputs.output-dir }}")
+        args+=(--output-file "${{ inputs.output-file }}")
+
+        if [ -n "${{ inputs.prefix }}" ]; then
+          args+=(--prefix "${{ inputs.prefix }}")
+        fi
+
+        args+=(--separator "${{ inputs.separator }}")
+
+        if [ -n "${{ inputs.exclude }}" ]; then
+          args+=(--exclude "${{ inputs.exclude }}")
+        fi
+
+        if [ -n "${{ inputs.include }}" ]; then
+          args+=(--include "${{ inputs.include }}")
+        fi
+
+        if [ "${{ inputs.tokenize }}" == "true" ]; then
+          args+=(--tokenize)
+        fi
+
+        args+=(--token-prefix "${{ inputs.token-prefix }}")
+        args+=(--token-suffix "${{ inputs.token-suffix }}")
+
+        if [ "${{ inputs.leaf-only }}" == "false" ]; then
+          args+=(--leaf-only false)
+        fi
+
+        if [ "${{ inputs.sort-keys }}" == "true" ]; then
+          args+=(--sort-keys)
+        fi
+
+        konfigmap "${args[@]}"
+
+        output_dir="${{ inputs.output-dir }}"
+        output_file="${{ inputs.output-file }}"
+
+        if [ -z "$output_dir" ]; then
+          output_path="$output_file"
+        elif [[ "$output_dir" == */ ]]; then
+          output_path="${output_dir}${output_file}"
+        else
+          output_path="${output_dir}/${output_file}"
+        fi
+
+        echo "output-file=$output_path" >> "$GITHUB_OUTPUT"

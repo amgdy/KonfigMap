@@ -2,17 +2,19 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
+using Serilog.Core;
 using Serilog.Events;
-using System.Reflection;
 
 namespace KonfigMap;
 internal class Program
 {
+    internal static readonly LoggingLevelSwitch LevelSwitch = new(LogEventLevel.Information);
+
     private static async Task<int> Main(string[] args)
     {
         Log.Logger = new LoggerConfiguration()
-            .MinimumLevel.Debug()
-            .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
+            .MinimumLevel.ControlledBy(LevelSwitch)
+            .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
             .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Warning)
             .Enrich.FromLogContext()
             .WriteTo.Console()
@@ -22,17 +24,7 @@ internal class Program
             .CreateDefaultBuilder(args)
             .ConfigureServices(services =>
             {
-                var appCommands = Assembly
-                .GetExecutingAssembly()
-                .GetTypes()
-                .Where(t => typeof(IAppCommand).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface);
-
-                foreach (var appCommand in appCommands)
-                {
-                    services.AddTransient(typeof(IAppCommand), appCommand);
-
-                }
-
+                services.AddSingleton<PropertiesGeneratorCommand>();
                 services.AddSingleton<ProgramService>();
             })
             .UseSerilog()

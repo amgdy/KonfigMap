@@ -2,32 +2,44 @@
 
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
-		<TargetFramework>net8.0</TargetFramework>
+		<TargetFramework>net10.0</TargetFramework>
+		<AssemblyName>konfigmap</AssemblyName>
+		<RootNamespace>KonfigMap</RootNamespace>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+		<PackageId>KonfigMap</PackageId>
 		<Title>KonfigMap</Title>
-		<Description>KonfigMap is a .NET global tool to help generate ConfigMap files out of ASP.NET Core json configuration files.</Description>
-		<Copyright>2023</Copyright>
+		<Version>2.0.0</Version>
+		<Description>KonfigMap is a .NET global tool that generates Kubernetes ConfigMap-compatible properties files from ASP.NET Core JSON configuration files.</Description>
+		<Copyright>2023-2026 Ahmed Magdy</Copyright>
 		<PackAsTool>True</PackAsTool>
-		<ToolCommandName>KonfigMap</ToolCommandName>
+		<ToolCommandName>konfigmap</ToolCommandName>
 		<Authors>Ahmed Magdy</Authors>
 		<PackageLicenseFile>LICENSE</PackageLicenseFile>
-		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+		<PackageProjectUrl>https://github.com/amgdy/KonfigMap</PackageProjectUrl>
+		<PackageTags>dotnet-tool;configmap;kubernetes;configuration;env;properties;aspnetcore</PackageTags>
 		<NeutralLanguage>en-US</NeutralLanguage>
 		<SatelliteResourceLanguages>en-US</SatelliteResourceLanguages>
 		<RepositoryUrl>https://github.com/amgdy/KonfigMap</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
 		<IncludeSymbols>True</IncludeSymbols>
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
-		<Trimming>full</Trimming>
+		<IsTrimmable>true</IsTrimmable>
+		<IsAotCompatible>true</IsAotCompatible>
 	</PropertyGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="KonfigMap.Tests" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<None Include="..\..\..\LICENSE">
 			<Pack>True</Pack>
 			<PackagePath>\</PackagePath>
 		</None>
-		<None Include="..\..\..\README.md">
+		<None Include="..\..\..\PACKAGE.md">
 			<Pack>True</Pack>
 			<PackagePath>\</PackagePath>
 		</None>
@@ -35,15 +47,14 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.0" />
-		<PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.0" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Console" Version="8.0.0" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.0" />
-		<PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-		<PackageReference Include="Serilog" Version="3.1.1" />
-		<PackageReference Include="Serilog.Extensions.Hosting" Version="8.0.0" />
-		<PackageReference Include="Serilog.Sinks.Console" Version="5.0.1" />
-		<PackageReference Include="System.CommandLine" Version="2.0.0-beta4.22272.1" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.7" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.7" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.7" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.7" />
+		<PackageReference Include="Serilog" Version="4.3.1" />
+		<PackageReference Include="Serilog.Extensions.Hosting" Version="10.0.0" />
+		<PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
+		<PackageReference Include="System.CommandLine" Version="2.0.7" />
 	</ItemGroup>
 
 </Project>
