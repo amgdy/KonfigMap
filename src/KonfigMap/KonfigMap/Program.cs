@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
 using Serilog.Events;
-using System.Reflection;
 
 namespace KonfigMap;
 internal class Program
@@ -22,17 +21,7 @@ internal class Program
             .CreateDefaultBuilder(args)
             .ConfigureServices(services =>
             {
-                var appCommands = Assembly
-                .GetExecutingAssembly()
-                .GetTypes()
-                .Where(t => typeof(IAppCommand).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface);
-
-                foreach (var appCommand in appCommands)
-                {
-                    services.AddTransient(typeof(IAppCommand), appCommand);
-
-                }
-
+                services.AddTransient<IAppCommand, PropertiesGeneratorCommand>();
                 services.AddSingleton<ProgramService>();
             })
             .UseSerilog()

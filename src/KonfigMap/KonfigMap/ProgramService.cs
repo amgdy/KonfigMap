@@ -20,22 +20,20 @@ internal class ProgramService
     {
         _logger.LogTrace("Starting with args: {args}", args);
         var rootCommand = new RootCommand("ASP.NET Core json configuration file to ConfigMap generator.");
-        rootCommand.SetHandler((context) =>
+        rootCommand.SetAction(parseResult =>
         {
-
             Console.WriteLine($"Welcome to KonfigMap: the tool to generate ConfigMap files out of ASP.NET Core JSON settings/configuration files.");
             Console.WriteLine($"Run the following command to know the parameters:");
             Console.WriteLine($"KonfigMap --help");
-
         });
 
         var appCommands = _serviceProvider.GetServices<IAppCommand>();
 
         foreach (var appCommand in appCommands)
         {
-            rootCommand.AddCommand(appCommand.Command);
+            rootCommand.Subcommands.Add(appCommand.Command);
         }
 
-        return await rootCommand.InvokeAsync(args);
+        return await rootCommand.Parse(args).InvokeAsync();
     }
 }

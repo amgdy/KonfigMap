@@ -3,6 +3,7 @@ using KonfigMap.Options;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.CommandLine;
+using System.CommandLine.Parsing;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -20,56 +21,91 @@ namespace KonfigMap.Commands
 
             var command = new Command("propsgen", "Generates properties files out of ASP.NET Core JSON config files.");
 
-            var configFilesOption = new Option<FileInfo[]>(new[] { "--config-file", "-cf" }, "Collection of ASP.NET Core JOSN configuration files (file paths).")
+            var configFilesOption = new Option<FileInfo[]>("--config-file");
+            configFilesOption.Description = "Collection of ASP.NET Core JSON configuration files (file paths).";
+            configFilesOption.Aliases.Add("-cf");
+
+            var configDirsOption = new Option<DirectoryInfo[]>("--config-dir");
+            configDirsOption.Description = "Collection of directories which contains ASP.NET Core JSON configuration Files.";
+            configDirsOption.Aliases.Add("-cd");
+
+            var outputDirOption = new Option<DirectoryInfo>("--output-dir");
+            outputDirOption.Description = "Output directory for the generated properties files.";
+            outputDirOption.Aliases.Add("-od");
+            outputDirOption.DefaultValueFactory = _ => new DirectoryInfo(PropsGenDefaults.OutputDirectory);
+
+            var outputFileNameOption = new Option<string>("--output-filename");
+            outputFileNameOption.Description = "Generate properties file name.";
+            outputFileNameOption.Aliases.Add("-of");
+            outputFileNameOption.DefaultValueFactory = _ => PropsGenDefaults.OutputFilename;
+
+            var envVarDelimiterOption = new Option<string>("--env-delimiter");
+            envVarDelimiterOption.Description = "The environment variable delimiter of ':', ASP.NET Core default is '__'.";
+            envVarDelimiterOption.Aliases.Add("-ed");
+            envVarDelimiterOption.DefaultValueFactory = _ => PropsGenDefaults.EnvironmentVariableDelimiter;
+
+            var envVarPrefixOption = new Option<string>("--env-prefix");
+            envVarPrefixOption.Description = "The environment variable name prefix. ASP.NET Core parses configuration keys using either 'DOTNET_', 'ASPNETCORE_' or without any prefix.";
+            envVarPrefixOption.Aliases.Add("-ep");
+            envVarPrefixOption.DefaultValueFactory = _ => PropsGenDefaults.EnvironmentVariablePrefix;
+
+            var keyExclusionRegexOption = new Option<string>("--key-exclusion-regex");
+            keyExclusionRegexOption.Description = "Key Exclusion Regex Pattern to exclude matched key from being generated in .properties file.";
+            keyExclusionRegexOption.Aliases.Add("-ker");
+            keyExclusionRegexOption.DefaultValueFactory = _ => PropsGenDefaults.KeyExclusionRegex;
+
+            var tokenizeOption = new Option<bool>("--tokenize");
+            tokenizeOption.Description = "Should generates the properties values as tokens?";
+            tokenizeOption.Aliases.Add("-t");
+            tokenizeOption.DefaultValueFactory = _ => PropsGenDefaults.ShouldTokenize;
+
+            var tokenizePrefixOption = new Option<string>("--tokenize-prefix");
+            tokenizePrefixOption.Description = "Token prefix.";
+            tokenizePrefixOption.Aliases.Add("-tp");
+            tokenizePrefixOption.DefaultValueFactory = _ => PropsGenDefaults.TokenPrefix;
+
+            var tokenizeSuffixOption = new Option<string>("--tokenize-suffix");
+            tokenizeSuffixOption.Description = "Token suffix.";
+            tokenizeSuffixOption.Aliases.Add("-ts");
+            tokenizeSuffixOption.DefaultValueFactory = _ => PropsGenDefaults.TokenSuffix;
+
+            command.Options.Add(configDirsOption);
+            command.Options.Add(configFilesOption);
+            command.Options.Add(outputDirOption);
+            command.Options.Add(outputFileNameOption);
+            command.Options.Add(envVarPrefixOption);
+            command.Options.Add(envVarDelimiterOption);
+            command.Options.Add(keyExclusionRegexOption);
+            command.Options.Add(tokenizeOption);
+            command.Options.Add(tokenizePrefixOption);
+            command.Options.Add(tokenizeSuffixOption);
+
+            command.Validators.Add(result =>
             {
-                IsRequired = false
-            };
+                var configFiles = result.GetValue(configFilesOption);
+                var configDirs = result.GetValue(configDirsOption);
 
-            var configDirsOption = new Option<DirectoryInfo[]>(new[] { "--config-dir", "-cd" }, "Collection of directories which contains ASP.NET Core JSON configuration Files.")
+                var hasFiles = configFiles is not null && configFiles.Length > 0;
+                var hasDirs = configDirs is not null && configDirs.Length > 0;
+
+                if (!hasFiles && !hasDirs)
+                {
+                    result.AddError("At least one of --config-dir or --config-file must be provided.");
+                }
+            });
+
+            command.SetAction(parseResult =>
             {
-                IsRequired = true,
-            };
-
-            var outputDirOption = new Option<DirectoryInfo>(new[] { "--output-dir", "-od" }, getDefaultValue: () => new DirectoryInfo(PropsGenDefaults.OutputDirectory), "Output directory for the generated properties files.");
-
-
-            var outputFileNameOption = new Option<string>(new[] { "--output-filename", "-of" }, getDefaultValue: () => PropsGenDefaults.OutputFilename, "Generate properties file name.");
-
-            var envVarDelimiterOption = new Option<string>(new[] { "--env-delimiter", "-ed" }, getDefaultValue: () => PropsGenDefaults.EnvironmentVariableDelimiter, "The environment variable delimiter of ':', ASP.NET Core default is '__'.");
-
-            var envVarPrefixOption = new Option<string>(new[] { "--env-prefix", "-ep" }, getDefaultValue: () => PropsGenDefaults.EnvironmentVariablePrefix, "The environment variable name prefix. ASP.NET Core parses configuration keys using either 'DOTNET_', 'ASPNETCORE_' or without any prefix.");
-
-            var keyExclusionRegexOption = new Option<string>(new[] { "--key-exclusion-regex", "-ker" }, getDefaultValue: () => PropsGenDefaults.KeyExclusionRegex, "Key Exclusion Regex Patten to exclude matched key from being generated in .properties file.");
-
-            var tokenizeOption = new Option<bool>(new[] { "--tokenize", "-t" }, getDefaultValue: () => PropsGenDefaults.ShouldTokenize, "Should generates the properties values as tokens?");
-
-            var tokenizePrefixOption = new Option<string>(new[] { "--tokenize-prefix", "-tp" }, getDefaultValue: () => PropsGenDefaults.TokenPrefix, "Token prefix.");
-
-            var tokenizeSuffixOption = new Option<string>(new[] { "--tokenize-suffix", "-ts" }, getDefaultValue: () => PropsGenDefaults.TokenSuffix, "Token suffix.");
-
-
-            command.AddOption(configDirsOption);
-            command.AddOption(configFilesOption);
-            command.AddOption(outputDirOption);
-            command.AddOption(outputFileNameOption);
-            command.AddOption(envVarPrefixOption);
-            command.AddOption(envVarDelimiterOption);
-            command.AddOption(keyExclusionRegexOption);
-            command.AddOption(tokenizeOption);
-            command.AddOption(tokenizePrefixOption);
-            command.AddOption(tokenizeSuffixOption);
-            command.SetHandler(context =>
-            {
-                var configFiles = context.ParseResult.GetValueForOption(configFilesOption);
-                var configDirs = context.ParseResult.GetValueForOption(configDirsOption);
-                var outputDir = context.ParseResult.GetValueForOption(outputDirOption);
-                var outputFile = context.ParseResult.GetValueForOption(outputFileNameOption);
-                var envVarPrefix = context.ParseResult.GetValueForOption(envVarPrefixOption);
-                var envVarDelimiter = context.ParseResult.GetValueForOption(envVarDelimiterOption);
-                var shouldTokenize = context.ParseResult.GetValueForOption(tokenizeOption);
-                var tokenizePrefix = context.ParseResult.GetValueForOption(tokenizePrefixOption);
-                var tokenizeSuffix = context.ParseResult.GetValueForOption(tokenizeSuffixOption);
-                var keyExclusionRegex = context.ParseResult.GetValueForOption(keyExclusionRegexOption);
+                var configFiles = parseResult.GetValue(configFilesOption) ?? Array.Empty<FileInfo>();
+                var configDirs = parseResult.GetValue(configDirsOption) ?? Array.Empty<DirectoryInfo>();
+                var outputDir = parseResult.GetValue(outputDirOption)!;
+                var outputFile = parseResult.GetValue(outputFileNameOption)!;
+                var envVarPrefix = parseResult.GetValue(envVarPrefixOption)!;
+                var envVarDelimiter = parseResult.GetValue(envVarDelimiterOption)!;
+                var shouldTokenize = parseResult.GetValue(tokenizeOption);
+                var tokenizePrefix = parseResult.GetValue(tokenizePrefixOption)!;
+                var tokenizeSuffix = parseResult.GetValue(tokenizeSuffixOption)!;
+                var keyExclusionRegex = parseResult.GetValue(keyExclusionRegexOption)!;
 
                 var propsgenOptions = new PropsGenOptions
                 {
@@ -113,7 +149,6 @@ namespace KonfigMap.Commands
             {
                 if (dir.Exists)
                 {
-
                     _logger.LogInformation("> Adding json files in dir: {dir}", dir.FullName);
                     var jsonFiles = dir.GetFiles("*.json", SearchOption.AllDirectories);
                     foreach (FileInfo jsonFile in jsonFiles)
@@ -121,7 +156,6 @@ namespace KonfigMap.Commands
                         _logger.LogInformation(">> Adding {file} config file.", jsonFile.FullName);
                         configurationBuilder.AddJsonFile(jsonFile.FullName, false, true);
                     }
-
                 }
                 else
                 {
@@ -138,7 +172,6 @@ namespace KonfigMap.Commands
             {
                 _logger.LogInformation("{Key}={Value}", config.Key, config.Value);
             }
-
 
             var propsFilePath = Path.Combine(propsGenOptions.OutputDirectory.FullName, propsGenOptions.OutputFilename);
             var contents = new StringBuilder();
@@ -172,12 +205,10 @@ namespace KonfigMap.Commands
                 }
                 else
                 {
-                    data.Add(normalizedKey, value);
+                    data.Add(normalizedKey, value ?? string.Empty);
+                    data.AddRange(GetChildConfigs(configurationSection.GetChildren(), propsGenOptions));
                 }
-
-                data.AddRange(GetChildConfigs(configurationSection.GetChildren(), propsGenOptions));
             }
-
 
             return data;
         }

@@ -1,0 +1,110 @@
+name: 'KonfigMap'
+description: 'Generate properties/ConfigMap files from ASP.NET Core JSON configuration files'
+branding:
+  icon: 'settings'
+  color: 'blue'
+
+inputs:
+  config-dir:
+    description: 'Directories containing ASP.NET Core JSON configuration files (comma-separated)'
+    required: false
+  config-file:
+    description: 'Individual ASP.NET Core JSON configuration files (comma-separated)'
+    required: false
+  output-dir:
+    description: 'Output directory for the generated properties files'
+    required: false
+    default: '.'
+  output-filename:
+    description: 'Generated properties file name'
+    required: false
+    default: 'env.properties'
+  env-prefix:
+    description: 'Environment variable name prefix (e.g., DOTNET_, ASPNETCORE_)'
+    required: false
+    default: ''
+  env-delimiter:
+    description: 'Environment variable delimiter (default: __)'
+    required: false
+    default: '__'
+  key-exclusion-regex:
+    description: 'Regex pattern to exclude matched keys from output'
+    required: false
+    default: ''
+  tokenize:
+    description: 'Generate property values as tokens'
+    required: false
+    default: 'false'
+  tokenize-prefix:
+    description: 'Token prefix'
+    required: false
+    default: '$('
+  tokenize-suffix:
+    description: 'Token suffix'
+    required: false
+    default: ')'
+  dotnet-version:
+    description: '.NET SDK version to use'
+    required: false
+    default: '10.0.x'
+
+outputs:
+  output-file:
+    description: 'Path to the generated properties file'
+    value: ${{ steps.run.outputs.output-file }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ inputs.dotnet-version }}
+
+    - name: Install KonfigMap
+      shell: bash
+      run: dotnet tool install --global KonfigMap || dotnet tool update --global KonfigMap
+
+    - name: Run KonfigMap
+      id: run
+      shell: bash
+      run: |
+        ARGS="propsgen"
+
+        if [ -n "${{ inputs.config-dir }}" ]; then
+          IFS=',' read -ra DIRS <<< "${{ inputs.config-dir }}"
+          for dir in "${DIRS[@]}"; do
+            ARGS="$ARGS --config-dir \"$(echo $dir | xargs)\""
+          done
+        fi
+
+        if [ -n "${{ inputs.config-file }}" ]; then
+          IFS=',' read -ra FILES <<< "${{ inputs.config-file }}"
+          for file in "${FILES[@]}"; do
+            ARGS="$ARGS --config-file \"$(echo $file | xargs)\""
+          done
+        fi
+
+        ARGS="$ARGS --output-dir \"${{ inputs.output-dir }}\""
+        ARGS="$ARGS --output-filename \"${{ inputs.output-filename }}\""
+
+        if [ -n "${{ inputs.env-prefix }}" ]; then
+          ARGS="$ARGS --env-prefix \"${{ inputs.env-prefix }}\""
+        fi
+
+        ARGS="$ARGS --env-delimiter \"${{ inputs.env-delimiter }}\""
+
+        if [ -n "${{ inputs.key-exclusion-regex }}" ]; then
+          ARGS="$ARGS --key-exclusion-regex \"${{ inputs.key-exclusion-regex }}\""
+        fi
+
+        if [ "${{ inputs.tokenize }}" == "true" ]; then
+          ARGS="$ARGS --tokenize"
+        fi
+
+        ARGS="$ARGS --tokenize-prefix \"${{ inputs.tokenize-prefix }}\""
+        ARGS="$ARGS --tokenize-suffix \"${{ inputs.tokenize-suffix }}\""
+
+        eval "KonfigMap $ARGS"
+
+        echo "output-file=${{ inputs.output-dir }}/${{ inputs.output-filename }}" >> $GITHUB_OUTPUT
