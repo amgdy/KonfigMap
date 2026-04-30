@@ -7,10 +7,11 @@
 		<Nullable>enable</Nullable>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 		<Title>KonfigMap</Title>
-		<Description>KonfigMap is a .NET global tool to help generate ConfigMap files out of ASP.NET Core json configuration files.</Description>
+		<Version>2.0.0</Version>
+		<Description>KonfigMap is a .NET global tool that generates Kubernetes ConfigMap-compatible properties files from ASP.NET Core JSON configuration files.</Description>
 		<Copyright>2023</Copyright>
 		<PackAsTool>True</PackAsTool>
-		<ToolCommandName>KonfigMap</ToolCommandName>
+		<ToolCommandName>konfigmap</ToolCommandName>
 		<Authors>Ahmed Magdy</Authors>
 		<PackageLicenseFile>LICENSE</PackageLicenseFile>
 		<PackageReadmeFile>README.md</PackageReadmeFile>

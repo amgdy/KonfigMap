@@ -10,20 +10,11 @@ internal class ProgramService(ILogger<ProgramService> logger, IServiceProvider s
     public async Task<int> RunAsync(string[] args)
     {
         logger.LogTrace("Starting with args: {args}", args);
-        var rootCommand = new RootCommand("KonfigMap - Generate Kubernetes ConfigMap-compatible properties files from ASP.NET Core JSON configuration.");
-        rootCommand.SetAction(_ =>
-        {
-            Console.WriteLine("KonfigMap: Generate Kubernetes ConfigMap-compatible properties files from ASP.NET Core JSON configuration.");
-            Console.WriteLine();
-            Console.WriteLine("Run 'KonfigMap --help' to see available commands and options.");
-        });
 
-        var appCommands = serviceProvider.GetServices<IAppCommand>();
-
-        foreach (var appCommand in appCommands)
-        {
-            rootCommand.Subcommands.Add(appCommand.Command);
-        }
+        // Get the generate command and use it as the root command for simplicity
+        // Users can just run: konfigmap -f appsettings.json
+        var generateCommand = serviceProvider.GetRequiredService<PropertiesGeneratorCommand>();
+        var rootCommand = generateCommand.Command;
 
         return await rootCommand.Parse(args).InvokeAsync();
     }

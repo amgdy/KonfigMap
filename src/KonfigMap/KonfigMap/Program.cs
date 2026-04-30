@@ -21,7 +21,7 @@ internal class Program
             .CreateDefaultBuilder(args)
             .ConfigureServices(services =>
             {
-                services.AddTransient<IAppCommand, PropertiesGeneratorCommand>();
+                services.AddSingleton<PropertiesGeneratorCommand>();
                 services.AddSingleton<ProgramService>();
             })
             .UseSerilog()

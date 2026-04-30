@@ -1,6 +1,6 @@
 # KonfigMap
 
-KonfigMap is a .NET global tool that generates Kubernetes ConfigMap-compatible properties files from ASP.NET Core JSON configuration files. It's designed to bridge the gap between ASP.NET Core's hierarchical JSON configuration and Kubernetes [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/) / [Kustomize](https://kustomize.io/) `configMapGenerator`.
+KonfigMap is a .NET global tool that generates Kubernetes ConfigMap-compatible `.properties` files from ASP.NET Core JSON configuration files. It bridges ASP.NET Core's hierarchical JSON configuration and Kubernetes [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/) / [Kustomize](https://kustomize.io/) `configMapGenerator`.
 
 ## Installation
 
@@ -8,51 +8,84 @@ KonfigMap is a .NET global tool that generates Kubernetes ConfigMap-compatible p
 dotnet tool install --global KonfigMap
 ```
 
+## Quick Start
+
+```bash
+# Simplest usage — point at your config file(s)
+konfigmap -f appsettings.json
+
+# Scan a directory
+konfigmap -d ./config -o ./k8s/overlays/dev
+
+# Multiple files with prefix
+konfigmap -f appsettings.json -f appsettings.Production.json -p "DOTNET_"
+```
+
 ## Usage
 
 ```
-KonfigMap generate [options]
+konfigmap [options]
 ```
 
 ### Options
 
+#### Input / Output (required: at least one of `-f` or `-d`)
+
 | Option | Alias | Description | Default |
 |--------|-------|-------------|---------|
-| `--input-file` | `-f` | One or more ASP.NET Core JSON configuration file paths to process | |
-| `--input-dir` | `-d` | One or more directories to scan for JSON configuration files (recursive) | |
-| `--output-dir` | `-o` | Directory where the generated properties file will be written | `.` |
-| `--output-file` | `-O` | Name of the generated properties file | `env.properties` |
-| `--prefix` | `-p` | Prefix prepended to each generated key (e.g., `DOTNET_`, `ASPNETCORE_`) | _(empty)_ |
-| `--separator` | `-s` | Separator used to replace `:` in hierarchical keys | `__` |
-| `--exclude` | `-e` | Regex pattern to exclude keys from output | _(empty)_ |
-| `--include` | `-i` | Regex pattern to include only matching keys in output | _(empty)_ |
-| `--tokenize` | `-t` | Replace values with tokenized placeholders for CI/CD variable substitution | `false` |
-| `--token-prefix` | | Prefix for tokenized placeholders | `$(` |
-| `--token-suffix` | | Suffix for tokenized placeholders | `)` |
-| `--leaf-only` | | Output only leaf (terminal) configuration values | `true` |
-| `--sort-keys` | | Sort output keys alphabetically | `false` |
-| `--dry-run` | | Preview generated output without writing to a file | `false` |
+| `--input-file` | `-f` | One or more JSON config file paths to process | |
+| `--input-dir` | `-d` | One or more directories to scan recursively for JSON files | |
+| `--output-dir` | `-o` | Output directory for the generated file | `.` |
+| `--output-file` | `-O` | Output filename | `env.properties` |
 
-> **Note:** At least one of `--input-dir` or `--input-file` must be provided.
+#### Key Transformation
+
+| Option | Alias | Description | Default |
+|--------|-------|-------------|---------|
+| `--separator` | `-s` | Replaces `:` in hierarchical keys (ASP.NET Core uses `__` for env vars) | `__` |
+| `--prefix` | `-p` | Prefix prepended to every key (e.g. `DOTNET_`, `ASPNETCORE_`) | _(empty)_ |
+
+#### Filtering
+
+| Option | Alias | Description | Default |
+|--------|-------|-------------|---------|
+| `--exclude` | `-e` | Regex — keys matching this are excluded | _(empty)_ |
+| `--include` | `-i` | Regex — only keys matching this are included | _(empty)_ |
+
+#### Tokenization (for CI/CD)
+
+| Option | Alias | Description | Default |
+|--------|-------|-------------|---------|
+| `--tokenize` | `-t` | Replace values with tokenized placeholders | `false` |
+| `--token-prefix` | | Opening delimiter for tokens | `$(` |
+| `--token-suffix` | | Closing delimiter for tokens | `)` |
+
+#### Output Control
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--leaf-only` | Emit only leaf (terminal) values, skip section keys | `true` |
+| `--sort-keys` | Sort output keys alphabetically | `false` |
+| `--dry-run` | Print to stdout without writing a file | `false` |
 
 ## Examples
 
-### Basic usage with a directory
+### Basic: directory scan
 
 ```bash
-konfigmap generate --input-dir ./config --output-dir ./k8s/overlays/dev
+konfigmap -d ./config -o ./k8s/overlays/dev
 ```
 
 ### Multiple input files
 
 ```bash
-konfigmap generate -f appsettings.json -f appsettings.Production.json -o ./k8s/overlays/prod
+konfigmap -f appsettings.json -f appsettings.Production.json -o ./k8s/overlays/prod
 ```
 
-### With prefix and custom separator
+### Prefix + custom separator
 
 ```bash
-konfigmap generate -d ./config --prefix "DOTNET_" --separator "." -o ./output
+konfigmap -d ./config --prefix "DOTNET_" --separator "." -o ./output
 ```
 
 **Input** (`appsettings.json`):
@@ -78,7 +111,7 @@ DOTNET_Logging.LogLevel.Default=Warning
 ### Tokenized output for CI/CD pipelines
 
 ```bash
-konfigmap generate -f appsettings.json --tokenize --token-prefix "#{" --token-suffix "}#"
+konfigmap -f appsettings.json --tokenize --token-prefix "#{" --token-suffix "}#"
 ```
 
 **Output**:
@@ -91,22 +124,22 @@ Logging__LogLevel__Default=#{Logging__LogLevel__Default}#
 
 ```bash
 # Exclude logging-related keys
-konfigmap generate -f appsettings.json --exclude "Logging.*"
+konfigmap -f appsettings.json --exclude "Logging.*"
 
 # Include only connection strings
-konfigmap generate -f appsettings.json --include "ConnectionStrings.*"
+konfigmap -f appsettings.json --include "ConnectionStrings.*"
 ```
 
-### Sorted output with dry-run preview
+### Sorted + dry-run preview
 
 ```bash
-konfigmap generate -d ./config --sort-keys --dry-run
+konfigmap -d ./config --sort-keys --dry-run
 ```
 
-### Include parent keys (non-leaf mode)
+### Include parent keys
 
 ```bash
-konfigmap generate -f appsettings.json --leaf-only false
+konfigmap -f appsettings.json --leaf-only false
 ```
 
 ## Using with Kubernetes Kustomize
@@ -115,10 +148,10 @@ KonfigMap output integrates directly with Kustomize's [`configMapGenerator`](htt
 
 **Step 1:** Generate the properties file:
 ```bash
-konfigmap generate -f appsettings.Production.json -o ./k8s/overlays/prod
+konfigmap -f appsettings.Production.json -o ./k8s/overlays/prod
 ```
 
-**Step 2:** Reference it in `kustomization.yaml`:
+**Step 2:** Reference in `kustomization.yaml`:
 ```yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -132,7 +165,7 @@ configMapGenerator:
       - env.properties
 ```
 
-**Step 3:** Use the ConfigMap in your deployment:
+**Step 3:** Use in your deployment:
 ```yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -157,15 +190,12 @@ spec:
 
 ## GitHub Action
 
-KonfigMap is also available as a GitHub Action:
-
 ```yaml
 - name: Generate ConfigMap properties
-  uses: amgdy/KonfigMap@v1
+  uses: amgdy/KonfigMap@v2
   with:
     input-dir: './src/MyApp'
     output-dir: './k8s/overlays/production'
-    output-file: 'env.properties'
     prefix: 'DOTNET_'
     exclude: 'Logging.*'
     sort-keys: 'true'

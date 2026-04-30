@@ -73,7 +73,7 @@ runs:
       with:
         dotnet-version: ${{ inputs.dotnet-version }}
 
-    - name: Install KonfigMap
+    - name: Install konfigmap
       shell: bash
       run: dotnet tool install --global KonfigMap || dotnet tool update --global KonfigMap
 
@@ -81,7 +81,7 @@ runs:
       id: run
       shell: bash
       run: |
-        args=(generate)
+        args=()
 
         if [ -n "${{ inputs.input-dir }}" ]; then
           IFS=',' read -ra DIRS <<< "${{ inputs.input-dir }}"
@@ -131,6 +131,6 @@ runs:
           args+=(--sort-keys)
         fi
 
-        KonfigMap "${args[@]}"
+        konfigmap "${args[@]}"
 
         echo "output-file=${{ inputs.output-dir }}/${{ inputs.output-file }}" >> "$GITHUB_OUTPUT"

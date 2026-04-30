@@ -9,71 +9,81 @@ using System.Text.RegularExpressions;
 
 namespace KonfigMap.Commands
 {
-    internal class PropertiesGeneratorCommand : IAppCommand
+    internal class PropertiesGeneratorCommand
     {
         private readonly ILogger<PropertiesGeneratorCommand> _logger;
 
-        public Command Command { get; set; }
+        public RootCommand Command { get; set; }
 
         public PropertiesGeneratorCommand(ILogger<PropertiesGeneratorCommand> logger)
         {
             _logger = logger;
 
-            var command = new Command("generate", "Generates Kubernetes ConfigMap-compatible properties files from ASP.NET Core JSON configuration files.");
+            var command = new RootCommand("konfigmap v2 - Generate Kubernetes ConfigMap-compatible .properties files from ASP.NET Core JSON configuration.");
+
+            // === Primary options (simple, most-used) ===
 
             var inputFilesOption = new Option<FileInfo[]>("--input-file");
-            inputFilesOption.Description = "One or more ASP.NET Core JSON configuration file paths to process.";
+            inputFilesOption.Description = "One or more JSON configuration file paths to process.";
             inputFilesOption.Aliases.Add("-f");
 
             var inputDirsOption = new Option<DirectoryInfo[]>("--input-dir");
-            inputDirsOption.Description = "One or more directories to scan for ASP.NET Core JSON configuration files (recursive).";
+            inputDirsOption.Description = "One or more directories to scan recursively for JSON configuration files.";
             inputDirsOption.Aliases.Add("-d");
 
             var outputDirOption = new Option<DirectoryInfo>("--output-dir");
-            outputDirOption.Description = "Directory where the generated properties file will be written.";
+            outputDirOption.Description = "Output directory for the generated file.";
             outputDirOption.Aliases.Add("-o");
             outputDirOption.DefaultValueFactory = _ => new DirectoryInfo(PropsGenDefaults.OutputDirectory);
 
             var outputFileOption = new Option<string>("--output-file");
-            outputFileOption.Description = "Name of the generated properties file (e.g., env.properties).";
+            outputFileOption.Description = "Output filename (written inside --output-dir).";
             outputFileOption.Aliases.Add("-O");
             outputFileOption.DefaultValueFactory = _ => PropsGenDefaults.OutputFilename;
 
+            // === Key transformation options ===
+
             var separatorOption = new Option<string>("--separator");
-            separatorOption.Description = "Separator used to replace ':' in hierarchical keys. ASP.NET Core uses '__' by default for environment variables.";
+            separatorOption.Description = "Character(s) to replace ':' in hierarchical keys. ASP.NET Core uses '__' for env vars.";
             separatorOption.Aliases.Add("-s");
             separatorOption.DefaultValueFactory = _ => PropsGenDefaults.Separator;
 
             var prefixOption = new Option<string>("--prefix");
-            prefixOption.Description = "Prefix prepended to each generated key (e.g., 'DOTNET_', 'ASPNETCORE_'). Useful for namespacing environment variables.";
+            prefixOption.Description = "Prefix prepended to every key (e.g. 'DOTNET_', 'ASPNETCORE_').";
             prefixOption.Aliases.Add("-p");
             prefixOption.DefaultValueFactory = _ => PropsGenDefaults.Prefix;
 
+            // === Filtering options ===
+
             var excludeOption = new Option<string>("--exclude");
-            excludeOption.Description = "Regex pattern to exclude keys from output. Keys matching this pattern will be skipped.";
+            excludeOption.Description = "Regex pattern — keys matching this are excluded from output.";
             excludeOption.Aliases.Add("-e");
             excludeOption.DefaultValueFactory = _ => PropsGenDefaults.ExcludePattern;
 
             var includeOption = new Option<string>("--include");
-            includeOption.Description = "Regex pattern to include only matching keys in output. When specified, only keys matching this pattern are emitted.";
+            includeOption.Description = "Regex pattern — only keys matching this are included in output.";
             includeOption.Aliases.Add("-i");
             includeOption.DefaultValueFactory = _ => PropsGenDefaults.IncludePattern;
 
+            // === Tokenization options (advanced, for CI/CD) ===
+
             var tokenizeOption = new Option<bool>("--tokenize");
-            tokenizeOption.Description = "Replace actual values with tokenized placeholders (useful for CI/CD variable substitution).";
+            tokenizeOption.Description = "Replace values with tokenized placeholders for CI/CD variable substitution.";
             tokenizeOption.Aliases.Add("-t");
             tokenizeOption.DefaultValueFactory = _ => PropsGenDefaults.ShouldTokenize;
 
             var tokenPrefixOption = new Option<string>("--token-prefix");
-            tokenPrefixOption.Description = "Prefix for tokenized placeholders (e.g., '$(' produces '$(KEY)').";
+            tokenPrefixOption.Description = "Opening delimiter for tokens (e.g. '$(' → '$(KEY)').";
             tokenPrefixOption.DefaultValueFactory = _ => PropsGenDefaults.TokenPrefix;
 
             var tokenSuffixOption = new Option<string>("--token-suffix");
-            tokenSuffixOption.Description = "Suffix for tokenized placeholders (e.g., ')' produces '$(KEY)').";
+            tokenSuffixOption.Description = "Closing delimiter for tokens (e.g. ')' → '$(KEY)').";
             tokenSuffixOption.DefaultValueFactory = _ => PropsGenDefaults.TokenSuffix;
 
+            // === Output control options ===
+
             var leafOnlyOption = new Option<bool>("--leaf-only");
-            leafOnlyOption.Description = "Output only leaf (terminal) configuration values, excluding parent/section keys.";
+            leafOnlyOption.Description = "Emit only leaf (terminal) values, skipping parent/section keys.";
             leafOnlyOption.DefaultValueFactory = _ => PropsGenDefaults.LeafOnly;
 
             var sortKeysOption = new Option<bool>("--sort-keys");
@@ -81,15 +91,16 @@ namespace KonfigMap.Commands
             sortKeysOption.DefaultValueFactory = _ => PropsGenDefaults.SortKeys;
 
             var dryRunOption = new Option<bool>("--dry-run");
-            dryRunOption.Description = "Preview the generated output without writing to a file.";
+            dryRunOption.Description = "Print output to stdout without writing a file.";
             dryRunOption.DefaultValueFactory = _ => PropsGenDefaults.DryRun;
 
-            command.Options.Add(inputDirsOption);
+            // Register options in logical order
             command.Options.Add(inputFilesOption);
+            command.Options.Add(inputDirsOption);
             command.Options.Add(outputDirOption);
             command.Options.Add(outputFileOption);
-            command.Options.Add(prefixOption);
             command.Options.Add(separatorOption);
+            command.Options.Add(prefixOption);
             command.Options.Add(excludeOption);
             command.Options.Add(includeOption);
             command.Options.Add(tokenizeOption);
@@ -109,7 +120,7 @@ namespace KonfigMap.Commands
 
                 if (!hasFiles && !hasDirs)
                 {
-                    result.AddError("At least one of --input-dir (-d) or --input-file (-f) must be provided.");
+                    result.AddError("At least one of --input-file (-f) or --input-dir (-d) must be provided.");
                 }
             });
 
