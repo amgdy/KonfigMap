@@ -231,6 +231,60 @@ KonfigMap is also available as a GitHub Action for use in CI/CD workflows:
 |--------|-------------|
 | `output-file` | Path to the generated properties file |
 
+## Supported ASP.NET Core Configuration Patterns
+
+KonfigMap handles all standard ASP.NET Core JSON configuration patterns, converting hierarchical JSON into flat key=value pairs compatible with environment variables and Kubernetes ConfigMaps.
+
+### Key Conversion Rules
+
+| JSON Pattern | Output Key Format | Example |
+|---|---|---|
+| Nested objects | Joined with separator (default `__`) | `Logging__LogLevel__Default` |
+| Arrays | Index-based: `Array__0`, `Array__1` | `AllowedOrigins__0` |
+| Arrays of objects | `Array__Index__Property` | `Endpoints__0__Url` |
+| Dotted keys (`Microsoft.AspNetCore`) | Dots → separator | `Microsoft__AspNetCore` |
+| Colons in keys | Colons → separator | `KeyWith__Colon` |
+| Booleans / Integers / Floats | String representation | `True`, `42`, `3.14` |
+| Null values | Empty string | _(empty)_ |
+
+### Example: Complete Configuration
+
+**Input** (`appsettings.json`):
+```json
+{
+  "ConnectionStrings": {
+    "Default": "Server=db;Database=app"
+  },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedOrigins": ["https://app.example.com", "https://admin.example.com"],
+  "Endpoints": [
+    { "Name": "Primary", "Url": "https://api.example.com" }
+  ],
+  "Features": {
+    "EnableSwagger": true,
+    "MaxRetries": 3
+  }
+}
+```
+
+**Output** (default `__` separator):
+```properties
+ConnectionStrings__Default=Server=db;Database=app
+Logging__LogLevel__Default=Information
+Logging__LogLevel__Microsoft__AspNetCore=Warning
+AllowedOrigins__0=https://app.example.com
+AllowedOrigins__1=https://admin.example.com
+Endpoints__0__Name=Primary
+Endpoints__0__Url=https://api.example.com
+Features__EnableSwagger=True
+Features__MaxRetries=3
+```
+
 ## Contributing
 
 1. Fork the repository

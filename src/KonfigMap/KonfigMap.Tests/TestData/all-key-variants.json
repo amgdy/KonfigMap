@@ -1,0 +1,81 @@
+{
+  "SimpleString": "hello",
+  "SimpleBoolean": true,
+  "SimpleInteger": 42,
+  "SimpleFloat": 3.14,
+  "SimpleNull": null,
+  "EmptyString": "",
+  "AllowedHosts": "*",
+  "Urls": [ "https://localhost:5001", "http://localhost:5000" ],
+  "StringArray": [ "Apple", "Banana", "Cherry" ],
+  "IntArray": [ 1, 2, 3 ],
+  "Endpoints": [
+    { "Name": "Primary", "Url": "https://primary.example.com", "Port": 443 },
+    { "Name": "Secondary", "Url": "https://secondary.example.com", "Port": 8443 }
+  ],
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=myserver;Database=mydb;User Id=sa;Password=secret;",
+    "Redis": "redis.example.com:6379,abortConnect=false"
+  },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning",
+      "Microsoft.Hosting.Lifetime": "Information",
+      "System.Net.Http": "Debug"
+    }
+  },
+  "Kestrel": {
+    "Endpoints": {
+      "Http": {
+        "Url": "http://0.0.0.0:5000"
+      },
+      "Https": {
+        "Url": "https://0.0.0.0:5001",
+        "Certificate": {
+          "Path": "/app/certs/cert.pfx",
+          "Password": "cert-password"
+        }
+      }
+    }
+  },
+  "Identity": {
+    "Password": {
+      "RequireDigit": true,
+      "RequiredLength": 8,
+      "RequireNonAlphanumeric": true
+    },
+    "Lockout": {
+      "DefaultLockoutTimeSpan": "00:05:00",
+      "MaxFailedAccessAttempts": 5
+    }
+  },
+  "Features": {
+    "EnableSwagger": true,
+    "Cors": {
+      "AllowedOrigins": [ "https://app.example.com", "https://admin.example.com" ],
+      "AllowedMethods": [ "GET", "POST", "PUT", "DELETE" ]
+    }
+  },
+  "Serilog": {
+    "Using": [ "Serilog.Sinks.Console", "Serilog.Sinks.File" ],
+    "MinimumLevel": {
+      "Default": "Information",
+      "Override": {
+        "Microsoft": "Warning",
+        "System": "Error"
+      }
+    },
+    "WriteTo": [
+      { "Name": "Console" },
+      { "Name": "File", "Args": { "path": "/var/log/app.log", "rollingInterval": "Day" } }
+    ]
+  },
+  "KeyWith:Colon": "colon-value",
+  "Key.With.Dots": "dots-value",
+  "Key-With-Dashes": "dashes-value",
+  "Key_With_Underscores": "underscores-value",
+  "Key With Spaces": "spaces-value",
+  "UPPERCASE_KEY": "uppercase-value",
+  "mixedCase_Key": "mixed-value"
+}

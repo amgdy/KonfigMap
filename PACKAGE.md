@@ -167,6 +167,96 @@ konfigmap -d ./config --sort-keys --dry-run
 konfigmap -f appsettings.json --leaf-only false
 ```
 
+## Supported ASP.NET Core Configuration Patterns
+
+KonfigMap handles all standard ASP.NET Core JSON configuration patterns, converting hierarchical JSON into flat key=value pairs using the `:` → `__` (double underscore) convention that ASP.NET Core uses for environment variables.
+
+### Nested Objects
+
+```json
+{ "Logging": { "LogLevel": { "Default": "Information" } } }
+```
+```properties
+Logging__LogLevel__Default=Information
+```
+
+### Arrays (index-based keys)
+
+```json
+{ "AllowedOrigins": [ "https://app.example.com", "https://admin.example.com" ] }
+```
+```properties
+AllowedOrigins__0=https://app.example.com
+AllowedOrigins__1=https://admin.example.com
+```
+
+### Arrays of Objects
+
+```json
+{
+  "Endpoints": [
+    { "Name": "Primary", "Url": "https://primary.example.com" },
+    { "Name": "Secondary", "Url": "https://secondary.example.com" }
+  ]
+}
+```
+```properties
+Endpoints__0__Name=Primary
+Endpoints__0__Url=https://primary.example.com
+Endpoints__1__Name=Secondary
+Endpoints__1__Url=https://secondary.example.com
+```
+
+### Dotted Namespace Keys (e.g. `Microsoft.AspNetCore`)
+
+Dots in key names are normalized to the separator (default `__`):
+
+```json
+{ "Logging": { "LogLevel": { "Microsoft.AspNetCore": "Warning" } } }
+```
+```properties
+Logging__LogLevel__Microsoft__AspNetCore=Warning
+```
+
+### Scalar Types (booleans, integers, floats)
+
+```json
+{ "MaxRetries": 3, "EnableFeature": true, "Ratio": 0.75 }
+```
+```properties
+MaxRetries=3
+EnableFeature=True
+Ratio=0.75
+```
+
+### Complex Real-World Config (Serilog, Kestrel, etc.)
+
+```json
+{
+  "Serilog": {
+    "WriteTo": [
+      { "Name": "Console" },
+      { "Name": "File", "Args": { "path": "/var/log/app.log" } }
+    ]
+  }
+}
+```
+```properties
+Serilog__WriteTo__0__Name=Console
+Serilog__WriteTo__1__Name=File
+Serilog__WriteTo__1__Args__path=/var/log/app.log
+```
+
+### Special Characters in Keys
+
+| Character | Handling |
+|-----------|----------|
+| `:` (colon) | Replaced with separator (`__`) — this is the standard hierarchy delimiter |
+| `.` (dot) | Replaced with separator (`__`) — normalizes dotted namespace keys |
+| `-` (dash) | Preserved as-is |
+| `_` (underscore) | Preserved as-is |
+| Spaces | Preserved as-is |
+
 ## Using with Kubernetes Kustomize
 
 KonfigMap output integrates directly with Kustomize's [`configMapGenerator`](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/#configmapgenerator):
