@@ -39,10 +39,10 @@ jobs:
             os: ubuntu-latest
             artifact: konfigmap-linux-x64.tar.gz
           - rid: linux-arm64
-            os: ubuntu-latest
+            os: ubuntu-24.04-arm
             artifact: konfigmap-linux-arm64.tar.gz
           - rid: osx-x64
-            os: macos-latest
+            os: macos-13
             artifact: konfigmap-osx-x64.tar.gz
           - rid: osx-arm64
             os: macos-latest
@@ -57,14 +57,15 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: 🔃 Restore dependencies
-        run: dotnet restore ${{ env.PROJECT_PATH }} -r ${{ matrix.rid }}
+        run: dotnet restore ${{ env.SOLUTION_PATH }} -r ${{ matrix.rid }}
 
       - name: 🧪 Run unit tests
-        run: dotnet test ${{ env.SOLUTION_PATH }} --configuration Release --verbosity normal
+        run: dotnet test ${{ env.SOLUTION_PATH }} --no-restore --configuration Release --verbosity normal
 
       - name: 🏗️ Publish native AOT binary
         run: >
           dotnet publish ${{ env.PROJECT_PATH }}
+          --no-restore
           --configuration Release
           -r ${{ matrix.rid }}
           -p:Version=${{ env.VERSION }}
