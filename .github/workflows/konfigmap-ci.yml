@@ -1,4 +1,4 @@
-﻿name: publish-konfigmap
+﻿name: KonfigMap - Build, Test & Publish
 
 on:
   workflow_dispatch:
@@ -19,28 +19,30 @@ env:
   VERSION: 2.0.${{ github.run_number }}
 
 jobs:
-  build:
+  build-test-publish:
+    name: 🏗️ Build, Test & Publish NuGet Package
     runs-on: ubuntu-latest
     environment: ${{ inputs.push_to_nuget && 'nuget' || '' }}
     steps:
-    - uses: actions/checkout@v6
-    - name: 🏗️ Setup .NET 10 SDK
+    - name: 📥 Checkout source code
+      uses: actions/checkout@v6
+    - name: ⚙️ Setup .NET 10 SDK
       uses: actions/setup-dotnet@v5
       with:
         dotnet-version: '10.0.x'
-    - name: 🔃 Restore dependencies
+    - name: 🔃 Restore NuGet dependencies
       run: dotnet restore src/KonfigMap/KonfigMap.sln
-    - name: 🧱 Build Solution
+    - name: 🧱 Build solution (Release)
       run: dotnet build src/KonfigMap/KonfigMap.sln --no-restore --configuration Release -p:Version=${{ env.VERSION }}
-    - name: 🧪 Run Tests
+    - name: 🧪 Run unit tests
       run: dotnet test src/KonfigMap/KonfigMap.sln --no-build --no-restore --configuration Release --verbosity normal
-    - name: 📦 Pack Package
+    - name: 📦 Pack NuGet package
       run: dotnet pack src/KonfigMap/KonfigMap/KonfigMap.csproj --no-build --no-restore --include-symbols -p:Version=${{ env.VERSION }} -o ${{ runner.temp }}/publish
-    - name: ⬆️ Upload Package
+    - name: ⬆️ Upload package artifact
       uses: actions/upload-artifact@v7
       with:
         name: KonfigMap.${{ env.VERSION }}
         path: ${{ runner.temp }}/publish
-    - name: ↗️ Push Package to nuget.org
+    - name: 🚀 Publish package to nuget.org
       if: inputs.push_to_nuget
       run: dotnet nuget push ${{ runner.temp }}/publish/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
