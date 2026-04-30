@@ -526,7 +526,7 @@ public class PropertiesGeneratorTests : IDisposable
         Assert.Contains("SimpleBoolean=True", content);
         Assert.Contains("SimpleInteger=42", content);
         Assert.Contains("SimpleFloat=3.14", content);
-        // null values become empty string
+        // ASP.NET Core configuration represents JSON null as empty string
         Assert.Contains("SimpleNull=", content);
     }
 

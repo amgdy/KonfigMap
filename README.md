@@ -245,7 +245,7 @@ KonfigMap handles all standard ASP.NET Core JSON configuration patterns, convert
 | Dotted keys (`Microsoft.AspNetCore`) | Dots → separator | `Microsoft__AspNetCore` |
 | Colons in keys | Colons → separator | `KeyWith__Colon` |
 | Booleans / Integers / Floats | String representation | `True`, `42`, `3.14` |
-| Null values | Empty string | _(empty)_ |
+| Null values | Empty string | `""` (empty) |
 
 ### Example: Complete Configuration
 
