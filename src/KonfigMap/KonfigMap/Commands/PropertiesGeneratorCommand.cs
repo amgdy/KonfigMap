@@ -128,7 +128,7 @@ namespace KonfigMap.Commands
 
         }
 
-        private void Generate(PropsGenOptions propsGenOptions)
+        internal void Generate(PropsGenOptions propsGenOptions)
         {
             var configurationBuilder = new ConfigurationBuilder();
 

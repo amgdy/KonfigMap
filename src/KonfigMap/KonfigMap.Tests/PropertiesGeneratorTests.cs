@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace KonfigMap.Tests;
 
-public class PropertiesGeneratorTests
+public class PropertiesGeneratorTests : IDisposable
 {
     private readonly string _testDataDir;
     private readonly string _outputDir;
@@ -14,6 +14,14 @@ public class PropertiesGeneratorTests
         _testDataDir = Path.Combine(AppContext.BaseDirectory, "TestData");
         _outputDir = Path.Combine(Path.GetTempPath(), "KonfigMapTests", Guid.NewGuid().ToString());
         Directory.CreateDirectory(_outputDir);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_outputDir))
+        {
+            Directory.Delete(_outputDir, recursive: true);
+        }
     }
 
     [Fact]
@@ -185,9 +193,6 @@ public class PropertiesGeneratorTests
 
     private static void InvokeGenerate(PropertiesGeneratorCommand command, PropsGenOptions options)
     {
-        // Use reflection to invoke the private Generate method for testing
-        var method = typeof(PropertiesGeneratorCommand).GetMethod("Generate",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        method!.Invoke(command, new object[] { options });
+        command.Generate(options);
     }
 }

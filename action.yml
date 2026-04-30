@@ -69,42 +69,44 @@ runs:
       id: run
       shell: bash
       run: |
-        ARGS="propsgen"
+        args=(propsgen)
 
         if [ -n "${{ inputs.config-dir }}" ]; then
           IFS=',' read -ra DIRS <<< "${{ inputs.config-dir }}"
           for dir in "${DIRS[@]}"; do
-            ARGS="$ARGS --config-dir \"$(echo $dir | xargs)\""
+            trimmed_dir="$(echo "$dir" | xargs)"
+            args+=(--config-dir "$trimmed_dir")
           done
         fi
 
         if [ -n "${{ inputs.config-file }}" ]; then
           IFS=',' read -ra FILES <<< "${{ inputs.config-file }}"
           for file in "${FILES[@]}"; do
-            ARGS="$ARGS --config-file \"$(echo $file | xargs)\""
+            trimmed_file="$(echo "$file" | xargs)"
+            args+=(--config-file "$trimmed_file")
           done
         fi
 
-        ARGS="$ARGS --output-dir \"${{ inputs.output-dir }}\""
-        ARGS="$ARGS --output-filename \"${{ inputs.output-filename }}\""
+        args+=(--output-dir "${{ inputs.output-dir }}")
+        args+=(--output-filename "${{ inputs.output-filename }}")
 
         if [ -n "${{ inputs.env-prefix }}" ]; then
-          ARGS="$ARGS --env-prefix \"${{ inputs.env-prefix }}\""
+          args+=(--env-prefix "${{ inputs.env-prefix }}")
         fi
 
-        ARGS="$ARGS --env-delimiter \"${{ inputs.env-delimiter }}\""
+        args+=(--env-delimiter "${{ inputs.env-delimiter }}")
 
         if [ -n "${{ inputs.key-exclusion-regex }}" ]; then
-          ARGS="$ARGS --key-exclusion-regex \"${{ inputs.key-exclusion-regex }}\""
+          args+=(--key-exclusion-regex "${{ inputs.key-exclusion-regex }}")
         fi
 
         if [ "${{ inputs.tokenize }}" == "true" ]; then
-          ARGS="$ARGS --tokenize"
+          args+=(--tokenize)
         fi
 
-        ARGS="$ARGS --tokenize-prefix \"${{ inputs.tokenize-prefix }}\""
-        ARGS="$ARGS --tokenize-suffix \"${{ inputs.tokenize-suffix }}\""
+        args+=(--tokenize-prefix "${{ inputs.tokenize-prefix }}")
+        args+=(--tokenize-suffix "${{ inputs.tokenize-suffix }}")
 
-        eval "KonfigMap $ARGS"
+        KonfigMap "${args[@]}"
 
-        echo "output-file=${{ inputs.output-dir }}/${{ inputs.output-filename }}" >> $GITHUB_OUTPUT
+        echo "output-file=${{ inputs.output-dir }}/${{ inputs.output-filename }}" >> "$GITHUB_OUTPUT"
