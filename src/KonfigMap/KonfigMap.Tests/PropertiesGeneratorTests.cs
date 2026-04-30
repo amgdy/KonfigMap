@@ -197,6 +197,35 @@ public class PropertiesGeneratorTests : IDisposable
         Assert.Contains("Application__Cache__ConnectionString=redis.example.com:6379", content);
     }
 
+    [Fact]
+    public void Generate_DottedKeys_NormalizedWithDefaultSeparator()
+    {
+        var options = CreateOptions(
+            inputFiles: [new FileInfo(Path.Combine(_testDataDir, "dotted-keys.json"))],
+            separator: "__");
+        var content = GenerateAndRead(options);
+
+        // Dots in key names should be replaced with the separator
+        Assert.Contains("Logging__LogLevel__Microsoft__AspNetCore=Warning", content);
+        Assert.Contains("Logging__LogLevel__Microsoft__Hosting__Lifetime=Information", content);
+        // Should NOT contain mixed separators
+        Assert.DoesNotContain("Microsoft.AspNetCore", content);
+        Assert.DoesNotContain("Microsoft.Hosting", content);
+    }
+
+    [Fact]
+    public void Generate_DottedKeys_NormalizedWithDotSeparator()
+    {
+        var options = CreateOptions(
+            inputFiles: [new FileInfo(Path.Combine(_testDataDir, "dotted-keys.json"))],
+            separator: ".");
+        var content = GenerateAndRead(options);
+
+        // When separator is '.', dots in keys stay as dots (consistently)
+        Assert.Contains("Logging.LogLevel.Microsoft.AspNetCore=Warning", content);
+        Assert.Contains("Logging.LogLevel.Microsoft.Hosting.Lifetime=Information", content);
+    }
+
     #endregion
 
     #region Tokenize Tests

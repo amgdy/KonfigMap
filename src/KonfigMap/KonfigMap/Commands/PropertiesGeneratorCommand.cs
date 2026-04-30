@@ -248,7 +248,7 @@ namespace KonfigMap.Commands
 
             foreach (var configurationSection in configurationSections)
             {
-                var normalizedKey = $"{propsGenOptions.Prefix}{configurationSection.Path.Replace(":", propsGenOptions.Separator)}";
+                var normalizedKey = $"{propsGenOptions.Prefix}{configurationSection.Path.Replace(":", propsGenOptions.Separator).Replace(".", propsGenOptions.Separator)}";
                 var children = configurationSection.GetChildren().ToList();
                 var isLeaf = children.Count == 0;
 
