@@ -254,9 +254,12 @@ namespace KonfigMap.Commands
                 return;
             }
 
+            // Avoid leaking secrets (connection strings, tokens) into logs by default.
+            // Log only key names at Information; full key=value pairs are emitted only at Debug.
+            _logger.LogInformation("Generated {Count} configuration entries.", data.Count);
             foreach (var config in data)
             {
-                _logger.LogInformation("{Key}=\"{Value}\"", config.Key, EscapeEnvValue(config.Value));
+                _logger.LogDebug("{Key}=\"{Value}\"", config.Key, EscapeEnvValue(config.Value));
             }
 
             if (!propsGenOptions.OutputDirectory.Exists)
@@ -362,7 +365,7 @@ namespace KonfigMap.Commands
                     {
                         if (!includeRegex.IsMatch(normalizedKey))
                         {
-                            _logger.LogWarning("⏭️ Key skipped (did not match --include pattern): {Key}", normalizedKey);
+                            _logger.LogDebug("⏭️ Key skipped (did not match --include pattern): {Key}", normalizedKey);
                             continue;
                         }
                     }
