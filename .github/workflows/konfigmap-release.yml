@@ -1,0 +1,111 @@
+name: KonfigMap - Native Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g., 2.0.0)'
+        required: true
+        type: string
+      create_draft:
+        description: 'Create release as draft'
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  VERSION: ${{ inputs.version }}
+  PROJECT_PATH: src/KonfigMap/KonfigMap/KonfigMap.csproj
+  SOLUTION_PATH: src/KonfigMap/KonfigMap.sln
+
+jobs:
+  build-native:
+    name: 🏗️ Build (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+            artifact: konfigmap-win-x64.zip
+          - rid: linux-x64
+            os: ubuntu-latest
+            artifact: konfigmap-linux-x64.tar.gz
+          - rid: linux-arm64
+            os: ubuntu-latest
+            artifact: konfigmap-linux-arm64.tar.gz
+          - rid: osx-x64
+            os: macos-latest
+            artifact: konfigmap-osx-x64.tar.gz
+          - rid: osx-arm64
+            os: macos-latest
+            artifact: konfigmap-osx-arm64.tar.gz
+    steps:
+      - name: 📥 Checkout source code
+        uses: actions/checkout@v6
+
+      - name: ⚙️ Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: 🔃 Restore dependencies
+        run: dotnet restore ${{ env.PROJECT_PATH }} -r ${{ matrix.rid }}
+
+      - name: 🧪 Run unit tests
+        run: dotnet test ${{ env.SOLUTION_PATH }} --configuration Release --verbosity normal
+
+      - name: 🏗️ Publish native AOT binary
+        run: >
+          dotnet publish ${{ env.PROJECT_PATH }}
+          --configuration Release
+          -r ${{ matrix.rid }}
+          -p:Version=${{ env.VERSION }}
+          -p:PublishAot=true
+          -p:StripSymbols=true
+          --output ${{ runner.temp }}/publish
+
+      - name: 📦 Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path "${{ runner.temp }}/publish/konfigmap.exe" -DestinationPath "${{ runner.temp }}/${{ matrix.artifact }}"
+
+      - name: 📦 Package (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: tar -czf "${{ runner.temp }}/${{ matrix.artifact }}" -C "${{ runner.temp }}/publish" konfigmap
+
+      - name: ⬆️ Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ runner.temp }}/${{ matrix.artifact }}
+
+  release:
+    name: 🚀 Create GitHub Release
+    needs: build-native
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout source code
+        uses: actions/checkout@v6
+
+      - name: ⬇️ Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/artifacts
+          merge-multiple: true
+
+      - name: 🚀 Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: KonfigMap v${{ env.VERSION }}
+          draft: ${{ inputs.create_draft }}
+          generate_release_notes: true
+          files: ${{ runner.temp }}/artifacts/*
