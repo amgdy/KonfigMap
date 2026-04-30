@@ -1,5 +1,8 @@
 # KonfigMap
 
+> [!NOTE]
+> **v2 contains breaking changes from v1.** The CLI command structure, option names, default output filename, and target framework have changed. If upgrading from v1, please review the updated usage below.
+
 KonfigMap is a .NET global tool that generates Kubernetes ConfigMap-compatible `.properties` files from ASP.NET Core JSON configuration files. It bridges ASP.NET Core's hierarchical JSON configuration and Kubernetes [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/) / [Kustomize](https://kustomize.io/) `configMapGenerator`.
 
 ## Installation
