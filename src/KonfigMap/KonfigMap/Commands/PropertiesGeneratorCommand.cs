@@ -94,6 +94,11 @@ namespace KonfigMap.Commands
             dryRunOption.Description = "Print output to stdout without writing a file.";
             dryRunOption.DefaultValueFactory = _ => PropsGenDefaults.DryRun;
 
+            var verboseOption = new Option<bool>("--verbose");
+            verboseOption.Description = "Enable verbose (debug-level) logging for detailed traceability.";
+            verboseOption.Aliases.Add("-v");
+            verboseOption.DefaultValueFactory = _ => false;
+
             // Register options in logical order
             command.Options.Add(inputFilesOption);
             command.Options.Add(inputDirsOption);
@@ -109,6 +114,7 @@ namespace KonfigMap.Commands
             command.Options.Add(leafOnlyOption);
             command.Options.Add(sortKeysOption);
             command.Options.Add(dryRunOption);
+            command.Options.Add(verboseOption);
 
             command.Validators.Add(result =>
             {
@@ -126,6 +132,12 @@ namespace KonfigMap.Commands
 
             command.SetAction(parseResult =>
             {
+                var verbose = parseResult.GetValue(verboseOption);
+                if (verbose)
+                {
+                    Program.LevelSwitch.MinimumLevel = Serilog.Events.LogEventLevel.Debug;
+                }
+
                 var inputFiles = parseResult.GetValue(inputFilesOption) ?? [];
                 var inputDirs = parseResult.GetValue(inputDirsOption) ?? [];
                 var outputDir = parseResult.GetValue(outputDirOption)!;
@@ -169,6 +181,15 @@ namespace KonfigMap.Commands
         {
             // Security: Validate output filename doesn't escape the output directory
             ValidateOutputFilename(propsGenOptions.OutputFilename);
+
+            _logger.LogDebug("Options: Separator={Separator}, Prefix={Prefix}, Tokenize={Tokenize}, LeafOnly={LeafOnly}, SortKeys={SortKeys}, DryRun={DryRun}",
+                propsGenOptions.Separator, propsGenOptions.Prefix, propsGenOptions.ShouldTokenize, propsGenOptions.LeafOnly, propsGenOptions.SortKeys, propsGenOptions.DryRun);
+            _logger.LogDebug("Options: OutputDir={OutputDir}, OutputFile={OutputFile}",
+                propsGenOptions.OutputDirectory.FullName, propsGenOptions.OutputFilename);
+            if (!string.IsNullOrWhiteSpace(propsGenOptions.ExcludePattern))
+                _logger.LogDebug("Options: ExcludePattern={ExcludePattern}", propsGenOptions.ExcludePattern);
+            if (!string.IsNullOrWhiteSpace(propsGenOptions.IncludePattern))
+                _logger.LogDebug("Options: IncludePattern={IncludePattern}", propsGenOptions.IncludePattern);
 
             var configurationBuilder = new ConfigurationBuilder();
 
@@ -215,6 +236,8 @@ namespace KonfigMap.Commands
 
             var configs = configuration.GetChildren();
             var data = GetChildConfigs(configs, propsGenOptions, excludeRegex, includeRegex);
+
+            _logger.LogDebug("Total keys generated: {Count}", data.Count);
 
             if (propsGenOptions.SortKeys)
             {

@@ -12,15 +12,18 @@
 		<Title>KonfigMap</Title>
 		<Version>2.0.0</Version>
 		<Description>KonfigMap is a .NET global tool that generates Kubernetes ConfigMap-compatible properties files from ASP.NET Core JSON configuration files.</Description>
-		<Copyright>2023</Copyright>
+		<Copyright>2023-2026 Ahmed Magdy</Copyright>
 		<PackAsTool>True</PackAsTool>
 		<ToolCommandName>konfigmap</ToolCommandName>
 		<Authors>Ahmed Magdy</Authors>
 		<PackageLicenseFile>LICENSE</PackageLicenseFile>
 		<PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+		<PackageProjectUrl>https://github.com/amgdy/KonfigMap</PackageProjectUrl>
+		<PackageTags>dotnet-tool;configmap;kubernetes;configuration;env;properties;aspnetcore</PackageTags>
 		<NeutralLanguage>en-US</NeutralLanguage>
 		<SatelliteResourceLanguages>en-US</SatelliteResourceLanguages>
 		<RepositoryUrl>https://github.com/amgdy/KonfigMap</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
 		<IncludeSymbols>True</IncludeSymbols>
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 		<IsTrimmable>true</IsTrimmable>
