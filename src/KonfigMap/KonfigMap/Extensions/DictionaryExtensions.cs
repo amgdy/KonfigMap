@@ -1,6 +1,6 @@
 ﻿namespace KonfigMap.Extensions;
 
-public static class DictionaryExtensions
+internal static class DictionaryExtensions
 {
     public static void AddRange<T, K>(this IDictionary<T, K> source, IDictionary<T, K> target)
     {

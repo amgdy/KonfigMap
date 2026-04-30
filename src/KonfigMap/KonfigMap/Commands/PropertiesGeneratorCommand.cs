@@ -167,6 +167,9 @@ namespace KonfigMap.Commands
 
         internal void Generate(PropsGenOptions propsGenOptions)
         {
+            // Security: Validate output filename doesn't escape the output directory
+            ValidateOutputFilename(propsGenOptions.OutputFilename);
+
             var configurationBuilder = new ConfigurationBuilder();
 
             foreach (FileInfo file in propsGenOptions.InputFiles)
@@ -174,7 +177,7 @@ namespace KonfigMap.Commands
                 if (file.Exists)
                 {
                     _logger.LogInformation("⚙️ Adding config file: {File}", file.FullName);
-                    configurationBuilder.AddJsonFile(file.FullName, false, true);
+                    configurationBuilder.AddJsonFile(file.FullName, false, false);
                 }
                 else
                 {
@@ -191,7 +194,7 @@ namespace KonfigMap.Commands
                     foreach (FileInfo jsonFile in jsonFiles)
                     {
                         _logger.LogInformation("  ⚙️ Adding config file: {File}", jsonFile.FullName);
-                        configurationBuilder.AddJsonFile(jsonFile.FullName, false, true);
+                        configurationBuilder.AddJsonFile(jsonFile.FullName, false, false);
                     }
                 }
                 else
@@ -202,8 +205,16 @@ namespace KonfigMap.Commands
 
             var configuration = configurationBuilder.Build();
 
+            // Performance: Pre-compile regex patterns once instead of per-key
+            var excludeRegex = !string.IsNullOrWhiteSpace(propsGenOptions.ExcludePattern)
+                ? new Regex(propsGenOptions.ExcludePattern, RegexOptions.Compiled, TimeSpan.FromMilliseconds(PropsGenDefaults.RegexTimeoutMilliseconds))
+                : null;
+            var includeRegex = !string.IsNullOrWhiteSpace(propsGenOptions.IncludePattern)
+                ? new Regex(propsGenOptions.IncludePattern, RegexOptions.Compiled, TimeSpan.FromMilliseconds(PropsGenDefaults.RegexTimeoutMilliseconds))
+                : null;
+
             var configs = configuration.GetChildren();
-            var data = GetChildConfigs(configs, propsGenOptions);
+            var data = GetChildConfigs(configs, propsGenOptions, excludeRegex, includeRegex);
 
             if (propsGenOptions.SortKeys)
             {
@@ -231,18 +242,37 @@ namespace KonfigMap.Commands
             }
 
             var propsFilePath = Path.Combine(propsGenOptions.OutputDirectory.FullName, propsGenOptions.OutputFilename);
-            var contents = new StringBuilder();
 
-            foreach (var config in data)
+            // Performance: Write directly to file with StreamWriter instead of building entire string in memory
+            using (var writer = new StreamWriter(propsFilePath, false, Encoding.UTF8))
             {
-                contents.AppendLine($"{config.Key}={config.Value}");
+                foreach (var config in data)
+                {
+                    writer.WriteLine($"{config.Key}={config.Value}");
+                }
             }
 
-            File.WriteAllText(propsFilePath, contents.ToString(), Encoding.UTF8);
             _logger.LogInformation("✅ Properties file generated at: {File}", propsFilePath);
         }
 
-        private Dictionary<string, string> GetChildConfigs(IEnumerable<IConfigurationSection> configurationSections, PropsGenOptions propsGenOptions)
+        private static void ValidateOutputFilename(string outputFilename)
+        {
+            if (string.IsNullOrWhiteSpace(outputFilename))
+            {
+                throw new ArgumentException("Output filename cannot be empty.", nameof(outputFilename));
+            }
+
+            if (outputFilename.Contains("..") ||
+                outputFilename.Contains(Path.DirectorySeparatorChar) ||
+                outputFilename.Contains(Path.AltDirectorySeparatorChar))
+            {
+                throw new ArgumentException(
+                    "Output filename must be a simple filename without path separators or parent directory references.",
+                    nameof(outputFilename));
+            }
+        }
+
+        private Dictionary<string, string> GetChildConfigs(IEnumerable<IConfigurationSection> configurationSections, PropsGenOptions propsGenOptions, Regex? excludeRegex, Regex? includeRegex)
         {
             var data = new Dictionary<string, string>();
 
@@ -255,24 +285,42 @@ namespace KonfigMap.Commands
                 // Skip non-leaf nodes when leaf-only mode is enabled
                 if (propsGenOptions.LeafOnly && !isLeaf)
                 {
-                    data.AddRange(GetChildConfigs(children, propsGenOptions));
+                    data.AddRange(GetChildConfigs(children, propsGenOptions, excludeRegex, includeRegex));
                     continue;
                 }
 
                 // Apply exclusion pattern
-                if (!string.IsNullOrWhiteSpace(propsGenOptions.ExcludePattern) &&
-                    Regex.IsMatch(normalizedKey, propsGenOptions.ExcludePattern, RegexOptions.None, TimeSpan.FromMilliseconds(PropsGenDefaults.RegexTimeoutMilliseconds)))
+                if (excludeRegex is not null)
                 {
-                    _logger.LogWarning("❌ Key excluded (matched --exclude pattern): {Key}", normalizedKey);
-                    continue;
+                    try
+                    {
+                        if (excludeRegex.IsMatch(normalizedKey))
+                        {
+                            _logger.LogWarning("❌ Key excluded (matched --exclude pattern): {Key}", normalizedKey);
+                            continue;
+                        }
+                    }
+                    catch (RegexMatchTimeoutException)
+                    {
+                        _logger.LogWarning("⚠️ Regex timeout evaluating exclude pattern for key: {Key}. Skipping exclusion check.", normalizedKey);
+                    }
                 }
 
                 // Apply inclusion pattern
-                if (!string.IsNullOrWhiteSpace(propsGenOptions.IncludePattern) &&
-                    !Regex.IsMatch(normalizedKey, propsGenOptions.IncludePattern, RegexOptions.None, TimeSpan.FromMilliseconds(PropsGenDefaults.RegexTimeoutMilliseconds)))
+                if (includeRegex is not null)
                 {
-                    _logger.LogWarning("⏭️ Key skipped (did not match --include pattern): {Key}", normalizedKey);
-                    continue;
+                    try
+                    {
+                        if (!includeRegex.IsMatch(normalizedKey))
+                        {
+                            _logger.LogWarning("⏭️ Key skipped (did not match --include pattern): {Key}", normalizedKey);
+                            continue;
+                        }
+                    }
+                    catch (RegexMatchTimeoutException)
+                    {
+                        _logger.LogWarning("⚠️ Regex timeout evaluating include pattern for key: {Key}. Including key by default.", normalizedKey);
+                    }
                 }
 
                 var value = configurationSection.Value;
@@ -285,7 +333,7 @@ namespace KonfigMap.Commands
 
                 if (!isLeaf)
                 {
-                    data.AddRange(GetChildConfigs(children, propsGenOptions));
+                    data.AddRange(GetChildConfigs(children, propsGenOptions, excludeRegex, includeRegex));
                 }
             }
 
