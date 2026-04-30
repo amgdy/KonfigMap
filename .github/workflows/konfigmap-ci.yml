@@ -19,10 +19,9 @@ env:
   VERSION: 2.0.${{ github.run_number }}
 
 jobs:
-  build-test-publish:
-    name: 🏗️ Build, Test & Publish NuGet Package
+  build:
+    name: 🧱 Build & Test
     runs-on: ubuntu-latest
-    environment: ${{ inputs.push_to_nuget && 'nuget' || '' }}
     steps:
     - name: 📥 Checkout source code
       uses: actions/checkout@v6
@@ -43,6 +42,18 @@ jobs:
       with:
         name: KonfigMap.${{ env.VERSION }}
         path: ${{ runner.temp }}/publish
-    - name: 🚀 Publish package to nuget.org
-      if: inputs.push_to_nuget
+
+  deploy:
+    name: 🚀 Deploy
+    needs: build
+    if: inputs.push_to_nuget
+    runs-on: ubuntu-latest
+    environment: nuget
+    steps:
+    - name: ⬇️ Download package artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: KonfigMap.${{ env.VERSION }}
+        path: ${{ runner.temp }}/publish
+    - name: 🚀 Push package to nuget.org
       run: dotnet nuget push ${{ runner.temp }}/publish/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
