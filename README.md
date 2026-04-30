@@ -1,194 +1,199 @@
 # KonfigMap
 
-KonfigMap is a .NET global tool that generates Kubernetes ConfigMap-compatible `.properties` files from ASP.NET Core JSON configuration files. It bridges ASP.NET Core's hierarchical JSON configuration and Kubernetes [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/) / [Kustomize](https://kustomize.io/) `configMapGenerator`.
+KonfigMap is a .NET global tool and GitHub Action that generates Kubernetes ConfigMap-compatible `.properties` files from ASP.NET Core JSON configuration files. It bridges ASP.NET Core's hierarchical JSON configuration and Kubernetes [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/) / [Kustomize](https://kustomize.io/) `configMapGenerator`.
 
-## Installation
+## 📦 Install as a .NET Tool
+
+For usage instructions as a dotnet global tool, see the [NuGet package documentation (PACKAGE.md)](PACKAGE.md).
 
 ```bash
 dotnet tool install --global KonfigMap
 ```
 
-## Quick Start
+## Repository Structure
+
+```
+KonfigMap/
+├── src/
+│   └── KonfigMap/
+│       ├── KonfigMap/              # Main CLI tool project
+│       │   ├── Commands/           # System.CommandLine command definitions
+│       │   ├── Extensions/         # Extension methods
+│       │   ├── Options/            # CLI option models and defaults
+│       │   ├── Program.cs          # Entry point
+│       │   └── KonfigMap.csproj    # Project file (packaged as dotnet tool)
+│       ├── KonfigMap.Tests/        # xUnit test project
+│       │   └── TestData/           # Sample JSON config files for tests
+│       └── KonfigMap.sln           # Solution file
+├── action.yml                      # GitHub Action composite definition
+├── PACKAGE.md                      # NuGet package documentation
+├── README.md                       # This file (developer/repo documentation)
+└── LICENSE                         # MIT license
+```
+
+## Prerequisites
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) or later
+
+### Installing the .NET SDK
+
+#### macOS
 
 ```bash
-# Simplest usage — point at your config file(s)
-konfigmap -f appsettings.json
+# Using Homebrew
+brew install dotnet-sdk
 
-# Scan a directory
-konfigmap -d ./config -o ./k8s/overlays/dev
-
-# Multiple files with prefix
-konfigmap -f appsettings.json -f appsettings.Production.json -p "DOTNET_"
+# Or download from https://dotnet.microsoft.com/download/dotnet/10.0
 ```
 
-## Usage
+#### Windows
 
+```powershell
+# Using winget
+winget install Microsoft.DotNet.SDK.10
+
+# Or download the installer from https://dotnet.microsoft.com/download/dotnet/10.0
 ```
-konfigmap [options]
-```
 
-### Options
-
-#### Input / Output (required: at least one of `-f` or `-d`)
-
-| Option | Alias | Description | Default |
-|--------|-------|-------------|---------|
-| `--input-file` | `-f` | One or more JSON config file paths to process | |
-| `--input-dir` | `-d` | One or more directories to scan recursively for JSON files | |
-| `--output-dir` | `-o` | Output directory for the generated file | `.` |
-| `--output-file` | `-O` | Output filename | `env.properties` |
-
-#### Key Transformation
-
-| Option | Alias | Description | Default |
-|--------|-------|-------------|---------|
-| `--separator` | `-s` | Replaces `:` in hierarchical keys (ASP.NET Core uses `__` for env vars) | `__` |
-| `--prefix` | `-p` | Prefix prepended to every key (e.g. `DOTNET_`, `ASPNETCORE_`) | _(empty)_ |
-
-#### Filtering
-
-| Option | Alias | Description | Default |
-|--------|-------|-------------|---------|
-| `--exclude` | `-e` | Regex — keys matching this are excluded | _(empty)_ |
-| `--include` | `-i` | Regex — only keys matching this are included | _(empty)_ |
-
-#### Tokenization (for CI/CD)
-
-| Option | Alias | Description | Default |
-|--------|-------|-------------|---------|
-| `--tokenize` | `-t` | Replace values with tokenized placeholders | `false` |
-| `--token-prefix` | | Opening delimiter for tokens | `$(` |
-| `--token-suffix` | | Closing delimiter for tokens | `)` |
-
-#### Output Control
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--leaf-only` | Emit only leaf (terminal) values, skip section keys | `true` |
-| `--sort-keys` | Sort output keys alphabetically | `false` |
-| `--dry-run` | Print to stdout without writing a file | `false` |
-
-## Examples
-
-### Basic: directory scan
+#### Linux (Ubuntu/Debian)
 
 ```bash
-konfigmap -d ./config -o ./k8s/overlays/dev
+# Using apt
+sudo apt-get update && sudo apt-get install -y dotnet-sdk-10.0
+
+# Or follow https://learn.microsoft.com/dotnet/core/install/linux
 ```
 
-### Multiple input files
+## Building
 
 ```bash
-konfigmap -f appsettings.json -f appsettings.Production.json -o ./k8s/overlays/prod
+# Clone the repository
+git clone https://github.com/amgdy/KonfigMap.git
+cd KonfigMap
+
+# Restore dependencies
+dotnet restore src/KonfigMap/KonfigMap.sln
+
+# Build
+dotnet build src/KonfigMap/KonfigMap.sln
 ```
 
-### Prefix + custom separator
+### Build Configurations
 
 ```bash
-konfigmap -d ./config --prefix "DOTNET_" --separator "." -o ./output
+# Debug build (default)
+dotnet build src/KonfigMap/KonfigMap.sln
+
+# Release build
+dotnet build src/KonfigMap/KonfigMap.sln -c Release
 ```
 
-**Input** (`appsettings.json`):
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=db;Database=myapp"
-  },
-  "Logging": {
-    "LogLevel": {
-      "Default": "Warning"
-    }
-  }
-}
-```
-
-**Output** (`env.properties`):
-```properties
-DOTNET_ConnectionStrings.DefaultConnection=Server=db;Database=myapp
-DOTNET_Logging.LogLevel.Default=Warning
-```
-
-### Tokenized output for CI/CD pipelines
+## Running Tests
 
 ```bash
-konfigmap -f appsettings.json --tokenize --token-prefix "#{" --token-suffix "}#"
+# Run all tests
+dotnet test src/KonfigMap/KonfigMap.sln
+
+# Run tests with detailed output
+dotnet test src/KonfigMap/KonfigMap.sln --logger "console;verbosity=detailed"
+
+# Run tests with code coverage
+dotnet test src/KonfigMap/KonfigMap.sln --collect:"XPlat Code Coverage"
 ```
 
-**Output**:
-```properties
-ConnectionStrings__DefaultConnection=#{ConnectionStrings__DefaultConnection}#
-Logging__LogLevel__Default=#{Logging__LogLevel__Default}#
-```
+## Running Locally
 
-### Filtering keys
+### Using `dotnet run`
 
 ```bash
-# Exclude logging-related keys
-konfigmap -f appsettings.json --exclude "Logging.*"
+# Run from the project directory
+cd src/KonfigMap/KonfigMap
+dotnet run -- -f /path/to/appsettings.json
 
-# Include only connection strings
-konfigmap -f appsettings.json --include "ConnectionStrings.*"
+# Or from the repo root
+dotnet run --project src/KonfigMap/KonfigMap -- -f appsettings.json -o ./output
 ```
 
-### Sorted + dry-run preview
+### Using a local tool install
 
 ```bash
-konfigmap -d ./config --sort-keys --dry-run
+# Pack the tool locally
+dotnet pack src/KonfigMap/KonfigMap/KonfigMap.csproj -c Release
+
+# Install from local package (uninstall first if previously installed)
+dotnet tool uninstall --global KonfigMap 2>/dev/null; \
+dotnet tool install --global KonfigMap \
+  --add-source src/KonfigMap/KonfigMap/bin/Release
+
+# Now use it
+konfigmap -f appsettings.json --dry-run
 ```
 
-### Include parent keys
+### Platform-Specific Notes
+
+#### macOS / Linux
+
+After installing as a global tool, the `konfigmap` command is available immediately if `~/.dotnet/tools` is in your `PATH`:
 
 ```bash
-konfigmap -f appsettings.json --leaf-only false
+# Verify tools path is in PATH
+echo $PATH | tr ':' '\n' | grep dotnet
+
+# If not, add to your shell profile (~/.zshrc on macOS, ~/.bashrc on Linux):
+export PATH="$PATH:$HOME/.dotnet/tools"
 ```
 
-## Using with Kubernetes Kustomize
+#### Windows
 
-KonfigMap output integrates directly with Kustomize's [`configMapGenerator`](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/#configmapgenerator):
+The tools path is typically added to `PATH` automatically. If not:
 
-**Step 1:** Generate the properties file:
+```powershell
+# PowerShell — add to current session
+$env:PATH += ";$env:USERPROFILE\.dotnet\tools"
+
+# Or add permanently via System Properties > Environment Variables
+```
+
+## Publishing
+
+### Framework-Dependent Publish
+
 ```bash
-konfigmap -f appsettings.Production.json -o ./k8s/overlays/prod
+dotnet publish src/KonfigMap/KonfigMap/KonfigMap.csproj -c Release
 ```
 
-**Step 2:** Reference in `kustomization.yaml`:
-```yaml
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
+Output is in `src/KonfigMap/KonfigMap/bin/Release/net10.0/publish/`.
 
-resources:
-  - deployment.yaml
+### Self-Contained Publish (per platform)
 
-configMapGenerator:
-  - name: myapp-config
-    envs:
-      - env.properties
+```bash
+# macOS (Apple Silicon)
+dotnet publish src/KonfigMap/KonfigMap/KonfigMap.csproj -c Release -r osx-arm64 --self-contained
+
+# macOS (Intel)
+dotnet publish src/KonfigMap/KonfigMap/KonfigMap.csproj -c Release -r osx-x64 --self-contained
+
+# Linux (x64)
+dotnet publish src/KonfigMap/KonfigMap/KonfigMap.csproj -c Release -r linux-x64 --self-contained
+
+# Linux (ARM64)
+dotnet publish src/KonfigMap/KonfigMap/KonfigMap.csproj -c Release -r linux-arm64 --self-contained
+
+# Windows (x64)
+dotnet publish src/KonfigMap/KonfigMap/KonfigMap.csproj -c Release -r win-x64 --self-contained
 ```
 
-**Step 3:** Use in your deployment:
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: myapp
-spec:
-  selector:
-    matchLabels:
-      app: myapp
-  template:
-    metadata:
-      labels:
-        app: myapp
-    spec:
-      containers:
-        - name: myapp
-          image: myapp:latest
-          envFrom:
-            - configMapRef:
-                name: myapp-config
+### Creating the NuGet Package
+
+```bash
+dotnet pack src/KonfigMap/KonfigMap/KonfigMap.csproj -c Release
 ```
+
+The `.nupkg` is generated in `src/KonfigMap/KonfigMap/bin/Release/`.
 
 ## GitHub Action
+
+KonfigMap is also available as a GitHub Action for use in CI/CD workflows:
 
 ```yaml
 - name: Generate ConfigMap properties
@@ -218,12 +223,23 @@ spec:
 | `token-suffix` | Token suffix | No | `)` |
 | `leaf-only` | Output leaf values only | No | `true` |
 | `sort-keys` | Sort keys alphabetically | No | `false` |
+| `dotnet-version` | .NET SDK version to use | No | `10.0.x` |
 
 ### Action Output
 
 | Output | Description |
 |--------|-------------|
 | `output-file` | Path to the generated properties file |
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/my-feature`)
+3. Make your changes and add tests
+4. Run the tests (`dotnet test src/KonfigMap/KonfigMap.sln`)
+5. Commit your changes (`git commit -m 'feat: add my feature'`)
+6. Push to your branch (`git push origin feature/my-feature`)
+7. Open a Pull Request
 
 ## License
 
