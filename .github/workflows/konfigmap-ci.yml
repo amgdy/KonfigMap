@@ -1,10 +1,16 @@
 ﻿name: publish-konfigmap
 
 on:
-  push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+  workflow_dispatch:
+    inputs:
+      push_to_nuget:
+        description: 'Push package to nuget.org'
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -14,31 +20,27 @@ env:
 
 jobs:
   build:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.push_to_nuget && 'nuget' || '' }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
     - name: 🏗️ Setup .NET 10 SDK
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v5
       with:
         dotnet-version: '10.0.x'
     - name: 🔃 Restore dependencies
       run: dotnet restore src/KonfigMap/KonfigMap.sln
     - name: 🧱 Build Solution
-      run: dotnet build src/KonfigMap/KonfigMap.sln --no-restore --configuration Release --verbosity detailed -p:Version=${{ env.VERSION }}
+      run: dotnet build src/KonfigMap/KonfigMap.sln --no-restore --configuration Release -p:Version=${{ env.VERSION }}
     - name: 🧪 Run Tests
-      run: dotnet test src/KonfigMap/KonfigMap.sln --no-build --configuration Release --verbosity normal
+      run: dotnet test src/KonfigMap/KonfigMap.sln --no-build --no-restore --configuration Release --verbosity normal
     - name: 📦 Pack Package
-      if: matrix.os == 'ubuntu-latest'
-      run: dotnet pack src/KonfigMap/KonfigMap/KonfigMap.csproj --no-build --include-symbols --verbosity detailed -p:Version=${{ env.VERSION }} -o ${{ runner.temp }}/publish
+      run: dotnet pack src/KonfigMap/KonfigMap/KonfigMap.csproj --no-build --no-restore --include-symbols -p:Version=${{ env.VERSION }} -o ${{ runner.temp }}/publish
     - name: ⬆️ Upload Package
-      if: matrix.os == 'ubuntu-latest'
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: KonfigMap.${{ env.VERSION }}
         path: ${{ runner.temp }}/publish
     - name: ↗️ Push Package to nuget.org
-      if: matrix.os == 'ubuntu-latest' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      if: inputs.push_to_nuget
       run: dotnet nuget push ${{ runner.temp }}/publish/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
