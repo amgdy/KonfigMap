@@ -272,17 +272,17 @@ KonfigMap handles all standard ASP.NET Core JSON configuration patterns, convert
 }
 ```
 
-**Output** (default `__` separator):
+**Output** (default `__` separator; values are double-quoted with special characters escaped):
 ```properties
-ConnectionStrings__Default=Server=db;Database=app
-Logging__LogLevel__Default=Information
-Logging__LogLevel__Microsoft__AspNetCore=Warning
-AllowedOrigins__0=https://app.example.com
-AllowedOrigins__1=https://admin.example.com
-Endpoints__0__Name=Primary
-Endpoints__0__Url=https://api.example.com
-Features__EnableSwagger=True
-Features__MaxRetries=3
+ConnectionStrings__Default="Server=db;Database=app"
+Logging__LogLevel__Default="Information"
+Logging__LogLevel__Microsoft__AspNetCore="Warning"
+AllowedOrigins__0="https://app.example.com"
+AllowedOrigins__1="https://admin.example.com"
+Endpoints__0__Name="Primary"
+Endpoints__0__Url="https://api.example.com"
+Features__EnableSwagger="True"
+Features__MaxRetries="3"
 ```
 
 ## Contributing

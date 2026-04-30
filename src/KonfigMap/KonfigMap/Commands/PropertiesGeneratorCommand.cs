@@ -249,14 +249,14 @@ namespace KonfigMap.Commands
                 _logger.LogInformation("🔍 Dry run - generated output:");
                 foreach (var config in data)
                 {
-                    Console.WriteLine($"{config.Key}=\"{config.Value}\"");
+                    Console.WriteLine($"{config.Key}=\"{EscapeEnvValue(config.Value)}\"");
                 }
                 return;
             }
 
             foreach (var config in data)
             {
-                _logger.LogInformation("{Key}=\"{Value}\"", config.Key, config.Value);
+                _logger.LogInformation("{Key}=\"{Value}\"", config.Key, EscapeEnvValue(config.Value));
             }
 
             if (!propsGenOptions.OutputDirectory.Exists)
@@ -266,12 +266,12 @@ namespace KonfigMap.Commands
 
             var propsFilePath = Path.Combine(propsGenOptions.OutputDirectory.FullName, propsGenOptions.OutputFilename);
 
-            // Performance: Write directly to file with StreamWriter instead of building entire string in memory
-            using (var writer = new StreamWriter(propsFilePath, false, Encoding.UTF8))
+            // Write directly to file without BOM (many .env parsers treat BOM as part of the first key)
+            using (var writer = new StreamWriter(propsFilePath, false, new UTF8Encoding(false)))
             {
                 foreach (var config in data)
                 {
-                    writer.WriteLine($"{config.Key}=\"{config.Value}\"");
+                    writer.WriteLine($"{config.Key}=\"{EscapeEnvValue(config.Value)}\"");
                 }
             }
 
@@ -285,17 +285,17 @@ namespace KonfigMap.Commands
                 throw new ArgumentException("Output filename cannot be empty.", nameof(outputFilename));
             }
 
-            // Reject obvious path manipulation attempts
-            if (outputFilename.Contains("..") ||
+            // Reject rooted paths and path separators; allow benign filenames such as "my..env".
+            if (Path.IsPathRooted(outputFilename) ||
                 outputFilename.Contains(Path.DirectorySeparatorChar) ||
                 outputFilename.Contains(Path.AltDirectorySeparatorChar))
             {
                 throw new ArgumentException(
-                    "Output filename must be a simple filename without path separators or parent directory references.",
+                    "Output filename must be a simple filename without path separators or rooted path components.",
                     nameof(outputFilename));
             }
 
-            // Verify the resolved filename matches the input (catches Unicode normalization, etc.)
+            // Verify the resolved filename matches the input (catches path components and normalization issues).
             var resolvedName = Path.GetFileName(outputFilename);
             if (!string.Equals(resolvedName, outputFilename, StringComparison.Ordinal))
             {
@@ -303,6 +303,22 @@ namespace KonfigMap.Commands
                     "Output filename must be a simple filename without path components.",
                     nameof(outputFilename));
             }
+        }
+
+        /// <summary>
+        /// Escapes a value for safe inclusion in a double-quoted .env entry.
+        /// Handles backslashes, double quotes, and newlines.
+        /// </summary>
+        internal static string EscapeEnvValue(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return value;
+
+            return value
+                .Replace("\\", "\\\\")
+                .Replace("\"", "\\\"")
+                .Replace("\n", "\\n")
+                .Replace("\r", "\\r");
         }
 
         private Dictionary<string, string> GetChildConfigs(IEnumerable<IConfigurationSection> configurationSections, PropsGenOptions propsGenOptions, Regex? excludeRegex, Regex? includeRegex)

@@ -129,8 +129,8 @@ konfigmap -d ./config --prefix "DOTNET_" --separator "." -o ./output
 
 **Output** (`.env`):
 ```properties
-DOTNET_ConnectionStrings.DefaultConnection=Server=db;Database=myapp
-DOTNET_Logging.LogLevel.Default=Warning
+DOTNET_ConnectionStrings.DefaultConnection="Server=db;Database=myapp"
+DOTNET_Logging.LogLevel.Default="Warning"
 ```
 
 ### Tokenized output for CI/CD pipelines
@@ -141,8 +141,8 @@ konfigmap -f appsettings.json --tokenize --token-prefix "#{" --token-suffix "}#"
 
 **Output**:
 ```properties
-ConnectionStrings__DefaultConnection=#{ConnectionStrings__DefaultConnection}#
-Logging__LogLevel__Default=#{Logging__LogLevel__Default}#
+ConnectionStrings__DefaultConnection="#{ConnectionStrings__DefaultConnection}#"
+Logging__LogLevel__Default="#{Logging__LogLevel__Default}#"
 ```
 
 ### Filtering keys
@@ -177,7 +177,7 @@ KonfigMap handles all standard ASP.NET Core JSON configuration patterns, convert
 { "Logging": { "LogLevel": { "Default": "Information" } } }
 ```
 ```properties
-Logging__LogLevel__Default=Information
+Logging__LogLevel__Default="Information"
 ```
 
 ### Arrays (index-based keys)
@@ -186,8 +186,8 @@ Logging__LogLevel__Default=Information
 { "AllowedOrigins": [ "https://app.example.com", "https://admin.example.com" ] }
 ```
 ```properties
-AllowedOrigins__0=https://app.example.com
-AllowedOrigins__1=https://admin.example.com
+AllowedOrigins__0="https://app.example.com"
+AllowedOrigins__1="https://admin.example.com"
 ```
 
 ### Arrays of Objects
@@ -201,10 +201,10 @@ AllowedOrigins__1=https://admin.example.com
 }
 ```
 ```properties
-Endpoints__0__Name=Primary
-Endpoints__0__Url=https://primary.example.com
-Endpoints__1__Name=Secondary
-Endpoints__1__Url=https://secondary.example.com
+Endpoints__0__Name="Primary"
+Endpoints__0__Url="https://primary.example.com"
+Endpoints__1__Name="Secondary"
+Endpoints__1__Url="https://secondary.example.com"
 ```
 
 ### Dotted Namespace Keys (e.g. `Microsoft.AspNetCore`)
@@ -215,7 +215,7 @@ Dots in key names are normalized to the separator (default `__`):
 { "Logging": { "LogLevel": { "Microsoft.AspNetCore": "Warning" } } }
 ```
 ```properties
-Logging__LogLevel__Microsoft__AspNetCore=Warning
+Logging__LogLevel__Microsoft__AspNetCore="Warning"
 ```
 
 ### Scalar Types (booleans, integers, floats)
@@ -224,9 +224,9 @@ Logging__LogLevel__Microsoft__AspNetCore=Warning
 { "MaxRetries": 3, "EnableFeature": true, "Ratio": 0.75 }
 ```
 ```properties
-MaxRetries=3
-EnableFeature=True
-Ratio=0.75
+MaxRetries="3"
+EnableFeature="True"
+Ratio="0.75"
 ```
 
 ### Complex Real-World Config (Serilog, Kestrel, etc.)

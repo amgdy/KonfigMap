@@ -133,4 +133,15 @@ runs:
 
         konfigmap "${args[@]}"
 
-        echo "output-file=${{ inputs.output-dir }}/${{ inputs.output-file }}" >> "$GITHUB_OUTPUT"
+        output_dir="${{ inputs.output-dir }}"
+        output_file="${{ inputs.output-file }}"
+
+        if [ -z "$output_dir" ]; then
+          output_path="$output_file"
+        elif [[ "$output_dir" == */ ]]; then
+          output_path="${output_dir}${output_file}"
+        else
+          output_path="${output_dir}/${output_file}"
+        fi
+
+        echo "output-file=$output_path" >> "$GITHUB_OUTPUT"
