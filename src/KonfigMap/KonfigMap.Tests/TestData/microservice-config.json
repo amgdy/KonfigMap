@@ -1,0 +1,22 @@
+{
+  "Service": {
+    "Name": "OrderService",
+    "Port": "8080",
+    "HealthCheck": {
+      "Enabled": "true",
+      "Path": "/health",
+      "Interval": "30"
+    }
+  },
+  "Messaging": {
+    "Provider": "RabbitMQ",
+    "Host": "rabbitmq.internal",
+    "Port": "5672",
+    "Username": "service-account",
+    "Password": "secret-password"
+  },
+  "Telemetry": {
+    "Enabled": "true",
+    "Endpoint": "https://otel.example.com:4317"
+  }
+}

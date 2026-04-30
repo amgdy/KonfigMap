@@ -6,9 +6,9 @@ internal struct PropsGenDefaults
 
     public const string OutputFilename = "env.properties";
 
-    public const string EnvironmentVariableDelimiter = "__";
+    public const string Separator = "__";
 
-    public const string EnvironmentVariablePrefix = "";
+    public const string Prefix = "";
 
     public const bool ShouldTokenize = false;
 
@@ -16,5 +16,15 @@ internal struct PropsGenDefaults
 
     public const string TokenSuffix = ")";
 
-    public const string KeyExclusionRegex = "";
+    public const string ExcludePattern = "";
+
+    public const string IncludePattern = "";
+
+    public const bool LeafOnly = true;
+
+    public const bool SortKeys = false;
+
+    public const bool DryRun = false;
+
+    public const int RegexTimeoutMilliseconds = 500;
 }

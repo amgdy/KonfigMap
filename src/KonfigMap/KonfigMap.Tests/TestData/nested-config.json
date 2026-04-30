@@ -1,0 +1,19 @@
+{
+  "Application": {
+    "Name": "MyWebApp",
+    "Version": "2.1.0",
+    "Database": {
+      "Host": "db.example.com",
+      "Port": "5432",
+      "Name": "production_db",
+      "ConnectionPool": {
+        "MinSize": "5",
+        "MaxSize": "100"
+      }
+    },
+    "Cache": {
+      "Provider": "Redis",
+      "ConnectionString": "redis.example.com:6379"
+    }
+  }
+}

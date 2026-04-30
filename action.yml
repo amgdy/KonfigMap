@@ -1,48 +1,60 @@
 name: 'KonfigMap'
-description: 'Generate properties/ConfigMap files from ASP.NET Core JSON configuration files'
+description: 'Generate Kubernetes ConfigMap-compatible properties files from ASP.NET Core JSON configuration files'
 branding:
   icon: 'settings'
   color: 'blue'
 
 inputs:
-  config-dir:
-    description: 'Directories containing ASP.NET Core JSON configuration files (comma-separated)'
+  input-dir:
+    description: 'Directories to scan for ASP.NET Core JSON configuration files (comma-separated)'
     required: false
-  config-file:
-    description: 'Individual ASP.NET Core JSON configuration files (comma-separated)'
+  input-file:
+    description: 'Individual ASP.NET Core JSON configuration file paths (comma-separated)'
     required: false
   output-dir:
-    description: 'Output directory for the generated properties files'
+    description: 'Directory where the generated properties file will be written'
     required: false
     default: '.'
-  output-filename:
-    description: 'Generated properties file name'
+  output-file:
+    description: 'Name of the generated properties file'
     required: false
     default: 'env.properties'
-  env-prefix:
-    description: 'Environment variable name prefix (e.g., DOTNET_, ASPNETCORE_)'
+  prefix:
+    description: 'Prefix prepended to each generated key (e.g., DOTNET_, ASPNETCORE_)'
     required: false
     default: ''
-  env-delimiter:
-    description: 'Environment variable delimiter (default: __)'
+  separator:
+    description: 'Separator used to replace ":" in hierarchical config keys (default: __)'
     required: false
     default: '__'
-  key-exclusion-regex:
-    description: 'Regex pattern to exclude matched keys from output'
+  exclude:
+    description: 'Regex pattern to exclude matching keys from output'
+    required: false
+    default: ''
+  include:
+    description: 'Regex pattern to include only matching keys in output'
     required: false
     default: ''
   tokenize:
-    description: 'Generate property values as tokens'
+    description: 'Replace values with tokenized placeholders for CI/CD variable substitution'
     required: false
     default: 'false'
-  tokenize-prefix:
-    description: 'Token prefix'
+  token-prefix:
+    description: 'Prefix for tokenized placeholders'
     required: false
     default: '$('
-  tokenize-suffix:
-    description: 'Token suffix'
+  token-suffix:
+    description: 'Suffix for tokenized placeholders'
     required: false
     default: ')'
+  leaf-only:
+    description: 'Output only leaf (terminal) configuration values'
+    required: false
+    default: 'true'
+  sort-keys:
+    description: 'Sort output keys alphabetically'
+    required: false
+    default: 'false'
   dotnet-version:
     description: '.NET SDK version to use'
     required: false
@@ -69,44 +81,56 @@ runs:
       id: run
       shell: bash
       run: |
-        args=(propsgen)
+        args=(generate)
 
-        if [ -n "${{ inputs.config-dir }}" ]; then
-          IFS=',' read -ra DIRS <<< "${{ inputs.config-dir }}"
+        if [ -n "${{ inputs.input-dir }}" ]; then
+          IFS=',' read -ra DIRS <<< "${{ inputs.input-dir }}"
           for dir in "${DIRS[@]}"; do
             trimmed_dir="$(echo "$dir" | xargs)"
-            args+=(--config-dir "$trimmed_dir")
+            args+=(--input-dir "$trimmed_dir")
           done
         fi
 
-        if [ -n "${{ inputs.config-file }}" ]; then
-          IFS=',' read -ra FILES <<< "${{ inputs.config-file }}"
+        if [ -n "${{ inputs.input-file }}" ]; then
+          IFS=',' read -ra FILES <<< "${{ inputs.input-file }}"
           for file in "${FILES[@]}"; do
             trimmed_file="$(echo "$file" | xargs)"
-            args+=(--config-file "$trimmed_file")
+            args+=(--input-file "$trimmed_file")
           done
         fi
 
         args+=(--output-dir "${{ inputs.output-dir }}")
-        args+=(--output-filename "${{ inputs.output-filename }}")
+        args+=(--output-file "${{ inputs.output-file }}")
 
-        if [ -n "${{ inputs.env-prefix }}" ]; then
-          args+=(--env-prefix "${{ inputs.env-prefix }}")
+        if [ -n "${{ inputs.prefix }}" ]; then
+          args+=(--prefix "${{ inputs.prefix }}")
         fi
 
-        args+=(--env-delimiter "${{ inputs.env-delimiter }}")
+        args+=(--separator "${{ inputs.separator }}")
 
-        if [ -n "${{ inputs.key-exclusion-regex }}" ]; then
-          args+=(--key-exclusion-regex "${{ inputs.key-exclusion-regex }}")
+        if [ -n "${{ inputs.exclude }}" ]; then
+          args+=(--exclude "${{ inputs.exclude }}")
+        fi
+
+        if [ -n "${{ inputs.include }}" ]; then
+          args+=(--include "${{ inputs.include }}")
         fi
 
         if [ "${{ inputs.tokenize }}" == "true" ]; then
           args+=(--tokenize)
         fi
 
-        args+=(--tokenize-prefix "${{ inputs.tokenize-prefix }}")
-        args+=(--tokenize-suffix "${{ inputs.tokenize-suffix }}")
+        args+=(--token-prefix "${{ inputs.token-prefix }}")
+        args+=(--token-suffix "${{ inputs.token-suffix }}")
+
+        if [ "${{ inputs.leaf-only }}" == "false" ]; then
+          args+=(--leaf-only false)
+        fi
+
+        if [ "${{ inputs.sort-keys }}" == "true" ]; then
+          args+=(--sort-keys)
+        fi
 
         KonfigMap "${args[@]}"
 
-        echo "output-file=${{ inputs.output-dir }}/${{ inputs.output-filename }}" >> "$GITHUB_OUTPUT"
+        echo "output-file=${{ inputs.output-dir }}/${{ inputs.output-file }}" >> "$GITHUB_OUTPUT"

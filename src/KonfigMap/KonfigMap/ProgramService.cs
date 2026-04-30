@@ -10,12 +10,12 @@ internal class ProgramService(ILogger<ProgramService> logger, IServiceProvider s
     public async Task<int> RunAsync(string[] args)
     {
         logger.LogTrace("Starting with args: {args}", args);
-        var rootCommand = new RootCommand("ASP.NET Core json configuration file to ConfigMap generator.");
+        var rootCommand = new RootCommand("KonfigMap - Generate Kubernetes ConfigMap-compatible properties files from ASP.NET Core JSON configuration.");
         rootCommand.SetAction(_ =>
         {
-            Console.WriteLine("Welcome to KonfigMap: the tool to generate ConfigMap files out of ASP.NET Core JSON settings/configuration files.");
-            Console.WriteLine("Run the following command to know the parameters:");
-            Console.WriteLine("KonfigMap --help");
+            Console.WriteLine("KonfigMap: Generate Kubernetes ConfigMap-compatible properties files from ASP.NET Core JSON configuration.");
+            Console.WriteLine();
+            Console.WriteLine("Run 'KonfigMap --help' to see available commands and options.");
         });
 
         var appCommands = serviceProvider.GetServices<IAppCommand>();
