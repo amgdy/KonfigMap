@@ -262,12 +262,22 @@ namespace KonfigMap.Commands
                 throw new ArgumentException("Output filename cannot be empty.", nameof(outputFilename));
             }
 
+            // Reject obvious path manipulation attempts
             if (outputFilename.Contains("..") ||
                 outputFilename.Contains(Path.DirectorySeparatorChar) ||
                 outputFilename.Contains(Path.AltDirectorySeparatorChar))
             {
                 throw new ArgumentException(
                     "Output filename must be a simple filename without path separators or parent directory references.",
+                    nameof(outputFilename));
+            }
+
+            // Verify the resolved filename matches the input (catches Unicode normalization, etc.)
+            var resolvedName = Path.GetFileName(outputFilename);
+            if (!string.Equals(resolvedName, outputFilename, StringComparison.Ordinal))
+            {
+                throw new ArgumentException(
+                    "Output filename must be a simple filename without path components.",
                     nameof(outputFilename));
             }
         }
@@ -319,7 +329,8 @@ namespace KonfigMap.Commands
                     }
                     catch (RegexMatchTimeoutException)
                     {
-                        _logger.LogWarning("⚠️ Regex timeout evaluating include pattern for key: {Key}. Including key by default.", normalizedKey);
+                        _logger.LogError("⚠️ Regex timeout evaluating include pattern for key: {Key}. Excluding key as a fail-safe.", normalizedKey);
+                        continue;
                     }
                 }
 
