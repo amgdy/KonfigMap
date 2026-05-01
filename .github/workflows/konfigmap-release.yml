@@ -121,6 +121,7 @@ jobs:
     name: 🚀 Create GitHub Release
     needs: build-native
     runs-on: ubuntu-latest
+    environment: gitub-releases
     steps:
       - name: 📥 Checkout source code
         uses: actions/checkout@v6
