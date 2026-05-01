@@ -65,13 +65,16 @@ jobs:
       - name: 🏗️ Publish native AOT binary
         run: >
           dotnet publish ${{ env.PROJECT_PATH }}
-          --no-restore
           --configuration Release
           -r ${{ matrix.rid }}
           -p:Version=${{ env.VERSION }}
           -p:PublishAot=true
           -p:StripSymbols=true
+          -p:GeneratePackageOnBuild=false
           --output ${{ runner.temp }}/publish
+
+      - name: 🔍 List publish output
+        run: ls -la "${{ runner.temp }}/publish"
 
       - name: 📦 Package (Windows)
         if: runner.os == 'Windows'
