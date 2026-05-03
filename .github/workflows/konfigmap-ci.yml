@@ -1,4 +1,4 @@
-﻿name: KonfigMap - Build, Test & Publish
+name: KonfigMap - Build, Test & Publish
 
 on:
   workflow_dispatch:
@@ -51,7 +51,7 @@ jobs:
     environment: nuget
     steps:
     - name: ⬇️ Download package artifact
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         name: KonfigMap.${{ env.VERSION }}
         path: ${{ runner.temp }}/publish
