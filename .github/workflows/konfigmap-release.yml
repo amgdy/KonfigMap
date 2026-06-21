@@ -49,7 +49,7 @@ jobs:
             artifact: konfigmap-osx-arm64.tar.gz
     steps:
       - name: 📥 Checkout source code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: ⚙️ Setup .NET 10 SDK
         uses: actions/setup-dotnet@v5
@@ -124,7 +124,7 @@ jobs:
     environment: gitub-releases
     steps:
       - name: 📥 Checkout source code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: ⬇️ Download all artifacts
         uses: actions/download-artifact@v4
